@@ -154,6 +154,15 @@ object MasaustuDurum {
         val masalar = durum?.optJSONArray("tables").nesneler().filter { it.optInt("order_id") > 0 }
         val paketler = durum?.let { it.optJSONArray("deliveries").nesneler() + it.optJSONArray("takeaways").nesneler() } ?: emptyList()
         val acik = (masalar ?: emptyList()).map { it.optDouble("total") } + paketler.map { it.optDouble("total") }
+        val once = _d.value
+        if (kasa == null && once != null) {
+            // Ağ hatasında kasa bilgisini silme; son bilinen durumda kal
+            _d.value = CanliDurum(gecmis.getOrNull()?.optDouble("total") ?: once.ciro, gecmis.getOrNull()?.optInt("count") ?: once.satis,
+                if (durum != null) acik.size else once.acikAdet, if (durum != null) acik.sum() else once.acikTutar,
+                if (durum != null) masalar?.size ?: 0 else once.masaDolu, if (durum != null) paketler.size else once.paket, gelen ?: once.gelen,
+                once.kasa, once.kasaGerekli, bagli = gecmis.isSuccess || durum != null, zaman = yerelZaman())
+            return
+        }
         _d.value = CanliDurum(
             gecmis.getOrNull()?.optDouble("total"), gecmis.getOrNull()?.optInt("count"),
             if (durum != null) acik.size else null, if (durum != null) acik.sum() else null,
