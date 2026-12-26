@@ -29,7 +29,7 @@ compose.desktop {
             description = "Teksos Döner kasa ve yönetim programı"
             vendor = "Teksos Döner"
             copyright = "2026 Teksos Döner"
-            modules("java.net.http", "java.prefs", "java.desktop", "jdk.crypto.ec", "jdk.unsupported")
+            includeAllModules = true
             windows {
                 iconFile.set(project.file("ikon/teksos.ico"))
                 menuGroup = "Teksos Döner"
