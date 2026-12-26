@@ -22,6 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.material.icons.filled.Person
@@ -207,6 +213,8 @@ fun KasaEkrani(geri: (() -> Unit)?, siparisAc: (Int) -> Unit) {
 
     LaunchedEffect(Unit) { yukle() }
     // Bilgisayarda kasa bölümü üst sekmelerden seçilir (Satış / Masalar / Paket / Online)
+    val yenileSayac by KasaBolum.yenile.collectAsState()
+    LaunchedEffect(yenileSayac) { if (yenileSayac > 0) { yukle(); MasaustuDurum.yenile() } }
     val disSekme by KasaBolum.sekme.collectAsState()
     LaunchedEffect(disSekme) { if (!os.telefon) sekme = disSekme }
     LaunchedEffect(sekme) { if (!os.telefon) { KasaBolum.sekme.value = sekme; MasaustuDurum.yenile() } }
@@ -745,6 +753,13 @@ private fun OdemePenceresi(v: KasaVeri, ad: Adisyon, kapat: () -> Unit, ilkTur: 
         }
     }
 
+    if (!os.telefon) {
+        MasaustuOdeme(
+            v, ad, ara, toplam, indirim, kalan, odemeler, kampanyalar, kampanya, { kampanya = it }, kod, { kod = it }, { kapsam.launch { kampanyaHesapla() } },
+            sadakat, sadakatKullan, { sadakatKullan = it }, elle, { elle = it }, alinan, { alinan = it }, nakitVar, hata, calisiyor, kapat, ::tamamla,
+        )
+        return
+    }
     AlertDialog(
         onDismissRequest = { if (!calisiyor) kapat() },
         title = { Text("Ödeme · " + TipAd[ad.tip], fontWeight = FontWeight.ExtraBold) },
@@ -826,6 +841,7 @@ private fun OdemePenceresi(v: KasaVeri, ad: Adisyon, kapat: () -> Unit, ilkTur: 
 @Composable
 private fun MasalarGorunumu(durum: JSONObject, sec: (JSONObject) -> Unit) {
     val masalar = durum.optJSONArray("tables").nesneler()
+    if (!os.telefon) { MasaPlani(masalar, sec); return }
     LazyColumn(contentPadding = PaddingValues(if (os.telefon) 12.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
         if (masalar.isEmpty()) item { BosKutu("Masa tanımlı değil.") }
         masalar.groupBy { it.optString("area").let { a -> if (a.isEmpty() || a == "null") "Salon" else a } }.forEach { (bolge, l) ->
@@ -1289,9 +1305,11 @@ private fun MasaustuAdisyon(
                             .hoverable(etkilesim).clickable { kalemDuzenle(k) }.padding(vertical = 11.dp),
                         verticalAlignment = Alignment.Top
                     ) {
-                        Box(Modifier.size(28.dp).background(Gri100, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
-                            Text(adetYaz(k.adet), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Murekkep)
-                        }
+                        Box(
+                            Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(Gri100).border(1.dp, Cizgi, RoundedCornerShape(7.dp))
+                                .clickable { ac { AdetPenceresi(k, kapat) { yeni -> val i = ad.kalemler.indexOfFirst { it.anahtar == k.anahtar }; if (i >= 0) ad.kalemler[i] = k.copy(adet = yeni); kapat() } } },
+                            contentAlignment = Alignment.Center
+                        ) { Text(adetYaz(k.adet), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Murekkep) }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(k.ad, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Murekkep)
@@ -1397,5 +1415,321 @@ private fun OdemeDugme(ikon: androidx.compose.ui.graphics.vector.ImageVector, ad
         Icon(ikon, null, tint = if (aktif) Color.White else Gri400, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Text(ad, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (aktif) Color.White else Gri400)
+    }
+}
+
+
+/* ---------- Bilgisayar ödeme ekranı ---------- */
+
+@Composable
+private fun MasaustuOdeme(
+    v: KasaVeri, ad: Adisyon, ara: Double, toplam: Double, indirim: Double, kalan: Double,
+    odemeler: androidx.compose.runtime.snapshots.SnapshotStateList<Pair<Int, Double>>,
+    kampanyalar: List<JSONObject>, kampanya: Int, kampanyaSec: (Int) -> Unit,
+    kod: String, kodDegis: (String) -> Unit, kodUygula: () -> Unit,
+    sadakat: JSONObject?, sadakatKullan: Boolean, sadakatDegis: (Boolean) -> Unit,
+    elle: String, elleDegis: (String) -> Unit, alinan: String, alinanDegis: (String) -> Unit,
+    nakitVar: Boolean, hata: String?, calisiyor: Boolean, kapat: () -> Unit, tamamla: () -> Unit,
+) {
+    val hazir = odemeler.isNotEmpty() && kotlin.math.abs(kalan) < 0.01 && !calisiyor
+    val nakit = odemeler.filter { o -> v.yontemler.firstOrNull { it.optInt("id") == o.first }?.optString("kind") == "cash" }.sumOf { it.second }
+    val alinanSayi = alinan.replace(',', '.').toDoubleOrNull()
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = { if (!calisiyor) kapat() },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Row(
+            Modifier.width(980.dp).heightIn(max = 680.dp).clip(RoundedCornerShape(16.dp)).background(Color.White)
+                .onPreviewKeyEvent { e ->
+                    if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && (e.key == androidx.compose.ui.input.key.Key.Enter || e.key == androidx.compose.ui.input.key.Key.NumPadEnter) && hazir) { tamamla(); true } else false
+                }
+        ) {
+            // Sol: adisyon özeti ve indirimler
+            Column(Modifier.width(380.dp).fillMaxHeight().background(Gri50).padding(22.dp)) {
+                Text("Ödeme", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Murekkep)
+                Text((TipAd[ad.tip] ?: "") + (if (ad.masaAd.isNotEmpty()) " · " + ad.masaAd else "") + (if (ad.no.isNotEmpty()) " · #" + ad.no else ""), fontSize = 13.sp, color = Soluk)
+                Spacer(Modifier.height(14.dp))
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    ad.kalemler.forEach { k ->
+                        Row(Modifier.padding(vertical = 5.dp)) {
+                            Text(adetYaz(k.adet) + "×", fontSize = 13.sp, color = Soluk, modifier = Modifier.width(32.dp))
+                            Text(k.ad, fontSize = 13.sp, color = Murekkep, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(tl(k.tutar), fontSize = 13.sp, color = Murekkep)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    if (kampanyalar.isNotEmpty()) {
+                        Text("Kampanya", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Gri600)
+                        FlowRow(Modifier.padding(top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Cip2(kampanya == 0, "Yok") { kampanyaSec(0) }
+                            kampanyalar.forEach { c -> Cip2(kampanya == c.optInt("id"), c.optString("name") + " −" + tl(c.optDouble("discount"))) { kampanyaSec(c.optInt("id")) } }
+                        }
+                    }
+                    sadakat?.let { s ->
+                        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).background(YesilAcik, RoundedCornerShape(10.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Sadakat ödülü hazır", fontWeight = FontWeight.SemiBold, color = Yesil, fontSize = 13.sp)
+                                Text(s.optString("reward_text") + " · −" + tl(s.optDouble("reward_amount")), fontSize = 12.sp, color = Gri600)
+                            }
+                            Switch(checked = sadakatKullan, onCheckedChange = sadakatDegis, colors = SwitchDefaults.colors(checkedTrackColor = Yesil))
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(kod, { kodDegis(it.uppercase(TR)) }, label = { Text("Kupon kodu") }, singleLine = true, colors = alanRenkleri(), modifier = Modifier.weight(1f))
+                        OutlinedButton(onClick = kodUygula, shape = RoundedCornerShape(10.dp), modifier = Modifier.height(52.dp).padding(top = 6.dp)) { Text("Uygula", color = Gri700) }
+                    }
+                    OutlinedTextField(elle, { elleDegis(it.filter { c -> c.isDigit() || c == ',' || c == '.' }) }, label = { Text("Ek indirim (₺)") }, singleLine = true,
+                        colors = alanRenkleri(), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                }
+                HorizontalDivider(color = Cizgi, modifier = Modifier.padding(vertical = 12.dp))
+                Row { Text("Ara toplam", fontSize = 13.sp, color = Soluk, modifier = Modifier.weight(1f)); Text(tl(ara), fontSize = 13.sp, color = Soluk) }
+                if (indirim > 0) Row(Modifier.padding(top = 3.dp)) { Text("İndirim", fontSize = 13.sp, color = Kirmizi, modifier = Modifier.weight(1f)); Text("−" + tl(indirim), fontSize = 13.sp, color = Kirmizi) }
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ödenecek", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Murekkep, modifier = Modifier.weight(1f))
+                    Text(tl(toplam), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Murekkep, letterSpacing = (-0.5).sp)
+                }
+            }
+            // Sağ: yöntemler, tutarlar, nakit tuş takımı
+            Column(Modifier.weight(1f).fillMaxHeight().padding(22.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ödeme yöntemi", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Murekkep, modifier = Modifier.weight(1f))
+                    Text(if (odemeler.isEmpty()) "Seçince kalan tutar yazılır · bölmek için birden fazla seçin" else "", fontSize = 12.sp, color = Soluk)
+                }
+                FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    v.yontemler.forEach { m ->
+                        val tur = m.optString("kind")
+                        val renk = when (tur) { "cash" -> Yesil; "card" -> Mavi; else -> Gri600 }
+                        val kullanildi = odemeler.any { it.first == m.optInt("id") }
+                        Row(
+                            Modifier.height(46.dp).clip(RoundedCornerShape(10.dp)).background(if (kullanildi) renk.copy(alpha = 0.08f) else Color.White)
+                                .border(if (kullanildi) 1.5.dp else 1.dp, if (kullanildi) renk else Cizgi, RoundedCornerShape(10.dp))
+                                .clickable(enabled = kalan > 0.009) { odemeler.add(m.optInt("id") to kalan) }.padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(when (tur) { "cash" -> Icons.Filled.Payments; "card" -> Icons.Filled.CreditCard; else -> Icons.Filled.Public }, null, tint = renk, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(m.optString("name"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Gri700)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                odemeler.forEachIndexed { i, (mid, tutar) ->
+                    var duzen by remember(i, mid) { mutableStateOf(para(tutar).replace('.', ',')) }
+                    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(10.dp)).background(Gri50).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(v.yontemler.firstOrNull { it.optInt("id") == mid }?.optString("name") ?: "?", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Murekkep, modifier = Modifier.weight(1f))
+                        OutlinedTextField(duzen, { y -> duzen = y.filter { c -> c.isDigit() || c == ',' || c == '.' }; y.replace(',', '.').toDoubleOrNull()?.let { odemeler[i] = mid to it } },
+                            singleLine = true, colors = alanRenkleri(), modifier = Modifier.width(130.dp).padding(vertical = 4.dp))
+                        IconButton(onClick = { odemeler.removeAt(i) }) { Icon(Icons.Filled.Close, "Kaldır", tint = Gri400) }
+                    }
+                }
+                if (kalan > 0.009 && odemeler.isNotEmpty()) Text("Kalan: " + tl(kalan) + " — bir yöntem daha seçin", color = Sari, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                if (kalan < -0.009) Text("Fazla: " + tl(-kalan) + " — tutarları düzeltin", color = Kirmizi, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Spacer(Modifier.weight(1f))
+                if (nakitVar) {
+                    // Para üstü: banknotlar + tuş takımı
+                    Row(verticalAlignment = Alignment.Top) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Müşteriden alınan", fontSize = 12.sp, color = Soluk)
+                            Text(if (alinan.isEmpty()) "—" else alinan + " ₺", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Murekkep)
+                            Spacer(Modifier.height(8.dp))
+                            Text("Para üstü", fontSize = 12.sp, color = Soluk)
+                            val ustu = alinanSayi?.let { it - nakit }
+                            Text(when { ustu == null -> "—"; ustu < -0.009 -> "Eksik " + tl(-ustu); else -> tl(ustu) }, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold,
+                                color = if (ustu != null && ustu < -0.009) Kirmizi else Yesil)
+                            Spacer(Modifier.height(10.dp))
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                (listOf(nakit) + listOf(50.0, 100.0, 200.0, 500.0, 1000.0).filter { it > nakit }.take(4)).forEach { b ->
+                                    Box(
+                                        Modifier.height(38.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Cizgi, RoundedCornerShape(8.dp))
+                                            .clickable { alinanDegis(if (b % 1.0 == 0.0) b.toInt().toString() else para(b).replace('.', ',')) }.padding(horizontal = 12.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) { Text(if (b == nakit) "Tam tutar" else tl(b).replace(",00", ""), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Gri700) }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.width(16.dp))
+                        TusTakimi(Modifier.width(240.dp)) { t ->
+                            alinanDegis(when (t) {
+                                "⌫" -> alinan.dropLast(1)
+                                "C" -> ""
+                                "," -> if (alinan.contains(',')) alinan else (alinan.ifEmpty { "0" }) + ","
+                                else -> (alinan + t).let { if (it.startsWith("0") && !it.startsWith("0,")) it.trimStart('0') else it }.take(9)
+                            })
+                        }
+                    }
+                }
+                hata?.let { Text(it, color = Kirmizi, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = kapat, enabled = !calisiyor, modifier = Modifier.height(56.dp).width(130.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Color(0xFFD1D5DB))) {
+                        Text("Vazgeç", color = Gri700, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(
+                        Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(12.dp)).background(if (hazir) Yesil else Color(0xFFE5E7EB)).clickable(enabled = hazir, onClick = tamamla).padding(horizontal = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (calisiyor) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                        else Icon(Icons.Filled.Check, null, tint = if (hazir) Color.White else Gri400)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Tahsil et", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = if (hazir) Color.White else Gri400, modifier = Modifier.weight(1f))
+                        Text(tl(toplam), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = if (hazir) Color.White else Gri400)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Enter", fontSize = 11.sp, color = if (hazir) Color.White.copy(alpha = 0.8f) else Gri400,
+                            modifier = Modifier.border(1.dp, if (hazir) Color.White.copy(alpha = 0.5f) else Cizgi, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 3×4 sayı tuş takımı */
+@Composable
+private fun TusTakimi(modifier: Modifier = Modifier, bas: (String) -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(listOf("7", "8", "9"), listOf("4", "5", "6"), listOf("1", "2", "3"), listOf(",", "0", "⌫")).forEach { satir ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                satir.forEach { t ->
+                    Box(
+                        Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(10.dp)).background(Gri100).clickable { bas(t) },
+                        contentAlignment = Alignment.Center
+                    ) { Text(t, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Murekkep) }
+                }
+            }
+        }
+    }
+}
+
+/** Kalemin adedini tuş takımıyla gir (ör. 3 veya 0,5 kg) */
+@Composable
+private fun AdetPenceresi(k: Kalem, kapat: () -> Unit, tamam: (Double) -> Unit) {
+    var deger by remember { mutableStateOf(adetYaz(k.adet).replace('.', ',')) }
+    var ilk by remember { mutableStateOf(true) }
+    val sayi = deger.replace(',', '.').toDoubleOrNull()
+    androidx.compose.ui.window.Dialog(onDismissRequest = kapat) {
+        Column(Modifier.width(320.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(20.dp)
+            .onPreviewKeyEvent { e ->
+                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && (e.key == androidx.compose.ui.input.key.Key.Enter || e.key == androidx.compose.ui.input.key.Key.NumPadEnter) && sayi != null && sayi > 0) { tamam(sayi); true } else false
+            }) {
+            Text("Adet", fontSize = 13.sp, color = Soluk)
+            Text(k.ad, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Murekkep, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.fillMaxWidth().padding(vertical = 14.dp).height(64.dp).clip(RoundedCornerShape(12.dp)).background(Gri50).border(1.dp, Cizgi, RoundedCornerShape(12.dp)), contentAlignment = Alignment.CenterEnd) {
+                Text(deger.ifEmpty { "0" }, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = Murekkep, modifier = Modifier.padding(horizontal = 16.dp))
+            }
+            TusTakimi(Modifier.fillMaxWidth()) { t ->
+                deger = when (t) {
+                    "⌫" -> deger.dropLast(1)
+                    "," -> if (deger.contains(',')) deger else (if (ilk) "0" else deger.ifEmpty { "0" }) + ","
+                    else -> (if (ilk) t else deger + t).take(6)
+                }
+                ilk = false
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = kapat, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(10.dp)) { Text("Vazgeç", color = Gri700) }
+                Button(onClick = { if (sayi != null && sayi > 0) tamam(sayi) }, enabled = sayi != null && sayi > 0, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Turuncu)) { Text("Uygula", fontWeight = FontWeight.Bold) }
+            }
+        }
+    }
+}
+
+
+/* ---------- Bilgisayar: salon planı ---------- */
+
+/** "yyyy-MM-dd HH:mm:ss" → dakika (karşılaştırma için) */
+private fun dakikaDegeri(z: String): Long? = runCatching {
+    val y = z.substring(0, 4).toInt(); val a = z.substring(5, 7).toInt(); val g = z.substring(8, 10).toInt()
+    val s = z.substring(11, 13).toInt(); val d = z.substring(14, 16).toInt()
+    // Gün sayısı (sivil takvim → gün)
+    val yy = if (a <= 2) y - 1 else y
+    val era = yy / 400; val yoe = yy - era * 400
+    val doy = (153 * (a + (if (a > 2) -3 else 9)) + 2) / 5 + g - 1
+    val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    val gun = era * 146097L + doe
+    gun * 1440 + s * 60 + d
+}.getOrNull()
+
+@Composable
+private fun MasaPlani(masalar: List<JSONObject>, sec: (JSONObject) -> Unit) {
+    var simdi by remember { mutableStateOf(yerelZaman()) }
+    LaunchedEffect(Unit) { while (true) { delay(30_000); simdi = yerelZaman() } }
+    val simdiDk = dakikaDegeri(simdi)
+    val dolu = masalar.filter { it.optInt("order_id") > 0 }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 18.dp)) {
+            OzetKutusu("Dolu masa", "${dolu.size} / ${masalar.size}")
+            OzetKutusu("Açık tutar", tl(dolu.sumOf { it.optDouble("total") }))
+            OzetKutusu("Boş masa", (masalar.size - dolu.size).toString())
+            Spacer(Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.align(Alignment.CenterVertically)) {
+                Lejant(Yesil, "Boş"); Lejant(Turuncu, "Dolu"); Lejant(Sari, "45 dk+"); Lejant(Kirmizi, "90 dk+")
+            }
+        }
+        if (masalar.isEmpty()) BosKutu("Masa tanımlı değil. Yönetim → Masalar bölümünden ekleyebilirsiniz.")
+        masalar.groupBy { it.optString("area").let { a -> if (a.isEmpty() || a == "null") "Salon" else a } }.forEach { (bolge, l) ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
+                Text(bolge, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Murekkep)
+                Spacer(Modifier.width(8.dp))
+                Text("${l.count { it.optInt("order_id") > 0 }}/${l.size} dolu", fontSize = 13.sp, color = Soluk)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 22.dp)) {
+                l.forEach { t ->
+                    val acik = t.optInt("order_id") > 0
+                    val sure = if (acik) dakikaDegeri(t.optString("opened_at"))?.let { a -> simdiDk?.let { (it - a).coerceAtLeast(0) } } else null
+                    val renk = when { !acik -> Yesil; (sure ?: 0) >= 90 -> Kirmizi; (sure ?: 0) >= 45 -> Sari; else -> Turuncu }
+                    val etkilesim = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val ustunde by etkilesim.collectIsHoveredAsState()
+                    Column(
+                        Modifier.width(176.dp).height(132.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
+                            .border(if (ustunde || acik) 1.5.dp else 1.dp, if (acik) renk.copy(alpha = if (ustunde) 1f else 0.6f) else if (ustunde) Color(0xFFD1D5DB) else Cizgi, RoundedCornerShape(12.dp))
+                            .hoverable(etkilesim).clickable { sec(t) }
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(4.dp).background(renk))
+                        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(t.optString("name"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Murekkep, maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(if (acik) "Dolu" else "Boş", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (acik) renk else Yesil,
+                                    modifier = Modifier.background((if (acik) renk else Yesil).copy(alpha = 0.1f), RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.dp))
+                            }
+                            if (acik) {
+                                Text(tl(t.optDouble("total")), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Murekkep)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.Schedule, null, tint = renk, modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(sure?.let { if (it >= 60) "${it / 60} sa ${it % 60} dk" else "$it dk" } ?: "—", fontSize = 12.sp, color = renk, fontWeight = FontWeight.SemiBold)
+                                    Spacer(Modifier.weight(1f))
+                                    Text("${t.optInt("item_count")} ürün", fontSize = 12.sp, color = Soluk)
+                                }
+                            } else {
+                                Spacer(Modifier.weight(1f))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.Person, null, tint = Gri400, modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("${t.optInt("seats")} kişilik · adisyon aç", fontSize = 12.sp, color = Soluk)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OzetKutusu(baslik: String, deger: String) {
+    Column(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, Cizgi, RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 12.dp)) {
+        Text(baslik, fontSize = 12.sp, color = Soluk)
+        Text(deger, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Murekkep)
+    }
+}
+
+@Composable
+private fun Lejant(renk: Color, ad: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).background(renk, RoundedCornerShape(3.dp)))
+        Spacer(Modifier.width(6.dp))
+        Text(ad, fontSize = 12.sp, color = Soluk)
     }
 }

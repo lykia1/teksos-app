@@ -190,7 +190,7 @@ fun AnaEkran() {
             Gezgin.git = { r -> nav.navigate(r) { launchSingleTop = true } }
             Gezgin.anaEkran = { nav.navigate("baslangic") { popUpTo(nav.graph.findStartDestination().id); launchSingleTop = true } }
         }
-        MasaustuDuzen(rota = rota, anaEkran = {
+        MasaustuDuzen(rota = rota, menuAc = menuAc, anaEkran = {
             nav.navigate("baslangic") {
                 popUpTo(nav.graph.findStartDestination().id)
                 launchSingleTop = true

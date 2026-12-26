@@ -25,6 +25,21 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.teksosdoner.app.ui.Uygulama
+import com.teksosdoner.app.ui.MasaustuDurum
+import com.teksosdoner.app.ui.Komut
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.window.Notification
+import androidx.compose.ui.window.Tray
+import androidx.compose.ui.window.rememberTrayState
 
 /** Teksos Döner — bilgisayar (Windows) programı. Ekranların hepsi telefondaki ortak koddan gelir. */
 fun main() {
@@ -35,11 +50,30 @@ fun main() {
     }.getOrNull()
     application {
         val durum = rememberWindowState(placement = if (Tur.acik) WindowPlacement.Floating else WindowPlacement.Maximized, size = if (Tur.acik) DpSize(1366.dp, 860.dp) else DpSize(1280.dp, 800.dp), position = WindowPosition.PlatformDefault)
+        // Sistem tepsisi: yeni online siparişte Windows bildirimi + ses
+        val tepsi = rememberTrayState()
+        val canli by MasaustuDurum.durum.collectAsState()
+        val gelen = canli?.gelen ?: 0
+        var oncekiGelen by remember { mutableStateOf(-1) }
+        LaunchedEffect(gelen) {
+            if (oncekiGelen in 0 until gelen) {
+                tepsi.sendNotification(Notification("Yeni online sipariş", "$gelen sipariş onay bekliyor. Kasa → Online sekmesinden onaylayın.", Notification.Type.Info))
+                Ses.bildirim()
+            }
+            oncekiGelen = gelen
+        }
+        ikon?.let { Tray(icon = BitmapPainter(it), state = tepsi, tooltip = "Teksos Döner") }
         Window(
             onCloseRequest = { Guncelleme.kapanirken(); exitApplication() },
             state = durum,
-            title = "Teksos Döner",
+            title = if (gelen > 0) "($gelen) Teksos Döner — online sipariş bekliyor" else "Teksos Döner",
             icon = ikon?.let { BitmapPainter(it) },
+            onPreviewKeyEvent = { e ->
+                if (e.type == KeyEventType.KeyDown && e.key == Key.F11) {
+                    durum.placement = if (durum.placement == WindowPlacement.Fullscreen) WindowPlacement.Maximized else WindowPlacement.Fullscreen
+                    true
+                } else Komut.tus(e)
+            },
         ) {
             window.minimumSize = java.awt.Dimension(900, 600)
             val pencere = window
@@ -64,5 +98,20 @@ fun main() {
                 }
             }
         }
+    }
+}
+
+
+/** Kısa "ding-dong" bildirim sesi (programın içinde gömülü) */
+object Ses {
+    fun bildirim() {
+        Thread {
+            runCatching {
+                val akis = javax.sound.sampled.AudioSystem.getAudioInputStream(java.io.BufferedInputStream(Ses::class.java.getResourceAsStream("/bildirim.wav")!!))
+                val klip = javax.sound.sampled.AudioSystem.getClip()
+                klip.open(akis); klip.start()
+                Thread.sleep(1500); klip.close()
+            }
+        }.apply { isDaemon = true }.start()
     }
 }

@@ -6,6 +6,10 @@ import com.teksosdoner.app.*
 import androidx.compose.material3.*
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -185,6 +189,25 @@ fun alanRenkleri() = OutlinedTextFieldDefaults.colors(
 @Composable
 fun MesajSeridi(mesaj: String?, hata: Boolean, kapat: () -> Unit) {
     if (mesaj == null) return
+    if (!os.telefon) {
+        // Bilgisayar: sağ üstte kendiliğinden kapanan bildirim balonu
+        androidx.compose.runtime.LaunchedEffect(mesaj) { kotlinx.coroutines.delay(if (hata) 7000 else 4000); kapat() }
+        androidx.compose.ui.window.Popup(alignment = Alignment.TopEnd, offset = androidx.compose.ui.unit.IntOffset(-24, 84), onDismissRequest = kapat) {
+            Row(
+                Modifier.width(380.dp).shadow(16.dp, RoundedCornerShape(12.dp)).background(Color.White, RoundedCornerShape(12.dp))
+                    .border(1.dp, if (hata) Color(0xFFFECACA) else Color(0xFFBBF7D0), RoundedCornerShape(12.dp)).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(32.dp).background(if (hata) KirmiziAcik else YesilAcik, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                    Text(if (hata) "!" else "✓", color = if (hata) Kirmizi else Yesil, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(mesaj, color = Murekkep, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text("✕", color = Soluk, fontSize = 14.sp, modifier = Modifier.clickable(onClick = kapat).padding(6.dp))
+            }
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().background(if (hata) KirmiziAcik else Koyu, RoundedCornerShape(12.dp)).padding(start = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween

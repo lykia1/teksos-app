@@ -5,6 +5,12 @@ package com.teksosdoner.app.ui
 import com.teksosdoner.app.*
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.RowScope
@@ -174,11 +180,11 @@ object MasaustuDurum {
 }
 
 /** Kasa ekranının hangi bölümü açık (üst sekmelerden seçilir) */
-object KasaBolum { val sekme = MutableStateFlow(0) }
+object KasaBolum { val sekme = MutableStateFlow(0); val yenile = MutableStateFlow(0) }
 
 
 @Composable
-fun MasaustuDuzen(rota: String?, anaEkran: () -> Unit, icerik: @Composable () -> Unit) {
+fun MasaustuDuzen(rota: String?, menuAc: (String?, String, String) -> Unit, anaEkran: () -> Unit, icerik: @Composable () -> Unit) {
     val ben by Oturum.ben.collectAsState()
     val gruplar by MasaustuMenu.gruplar.collectAsState()
     val durum by MasaustuDurum.durum.collectAsState()
@@ -193,6 +199,15 @@ fun MasaustuDuzen(rota: String?, anaEkran: () -> Unit, icerik: @Composable () ->
     val kasaVar = "kasa" in anahtarlar
     fun kasaAc(i: Int) { KasaBolum.sekme.value = i; Gezgin.git?.invoke("kasa") }
 
+    val paletAcik by Komut.acik.collectAsState()
+    LaunchedEffect(anahtarlar, admin) {
+        Komut.calistir = { k -> when (k) {
+            "satis" -> if (kasaVar) kasaAc(0); "masalar" -> if (kasaVar) kasaAc(1); "paket" -> if (kasaVar) kasaAc(2); "online" -> if (kasaVar) kasaAc(3)
+            "ana" -> anaEkran()
+            "yenile" -> { KasaBolum.yenile.value++ }
+        } }
+    }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(Zemin)) {
         // ---------- Üst uygulama çubuğu ----------
         Row(
@@ -213,6 +228,19 @@ fun MasaustuDuzen(rota: String?, anaEkran: () -> Unit, icerik: @Composable () ->
                 UstSekme("Tüm menü", Icons.Filled.Apps, rota == null || rota == "baslangic" || rota.startsWith("klasor")) { anaEkran() }
             }
             Spacer(Modifier.weight(1f))
+            Row(
+                Modifier.width(230.dp).height(38.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFF9FAFB)).border(1.dp, Cizgi, RoundedCornerShape(10.dp))
+                    .clickable { Komut.acik.value = true }.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Search, null, tint = Color(0xFF9CA3AF), modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Ekran veya işlem ara", fontSize = 13.sp, color = Color(0xFF9CA3AF), modifier = Modifier.weight(1f), maxLines = 1)
+                Tus("Ctrl K")
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.width(1.dp).height(30.dp).background(Cizgi))
+            Spacer(Modifier.width(6.dp))
             Row(
                 Modifier.clip(RoundedCornerShape(10.dp)).clickable { Gezgin.git?.invoke("profil") }.padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -253,6 +281,8 @@ fun MasaustuDuzen(rota: String?, anaEkran: () -> Unit, icerik: @Composable () ->
             Text(ben?.optString("marka").orEmpty().ifEmpty { "Teksos Döner" } + " · Sürüm " + os.surum, fontSize = 12.sp, color = Soluk, maxLines = 1)
             Text(kisaTarih(saat.substring(0, 10)) + "." + saat.substring(0, 4) + " · " + saat.substring(11, 16), fontSize = 12.sp, color = Murekkep, fontWeight = FontWeight.SemiBold)
         }
+    }
+    if (paletAcik) KomutPaleti(gruplar.orEmpty(), kasaVar, admin, anahtarlar, anaEkran, menuAc) { Komut.acik.value = false }
     }
 }
 
@@ -448,6 +478,141 @@ fun MasaustuKlasor(grupAd: String, geri: () -> Unit, menuAc: (String?, String, S
                         menuAc(o.yerli(), o.optString("url"), o.optString("ad"))
                     }
                 }
+            }
+        }
+    }
+}
+
+
+/* ---------- Komut paleti (Ctrl+K) ve klavye kısayolları ---------- */
+
+object Komut {
+    val acik = MutableStateFlow(false)
+    /** "satis", "masalar", "paket", "online", "ana", "yenile" */
+    var calistir: ((String) -> Unit)? = null
+
+    /** Pencerenin tuş olayları (bilgisayar programı çağırır). true = tüketildi */
+    fun tus(e: androidx.compose.ui.input.key.KeyEvent): Boolean {
+        if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return false
+        val k = e.key
+        val c = calistir ?: return false
+        return when {
+            e.isCtrlPressed && k == androidx.compose.ui.input.key.Key.K -> { acik.value = !acik.value; true }
+            k == androidx.compose.ui.input.key.Key.Escape && acik.value -> { acik.value = false; true }
+            k == androidx.compose.ui.input.key.Key.F1 -> { c("satis"); true }
+            k == androidx.compose.ui.input.key.Key.F2 -> { c("masalar"); true }
+            k == androidx.compose.ui.input.key.Key.F3 -> { c("paket"); true }
+            k == androidx.compose.ui.input.key.Key.F4 -> { c("online"); true }
+            k == androidx.compose.ui.input.key.Key.F5 -> { c("yenile"); true }
+            k == androidx.compose.ui.input.key.Key.Home && e.isCtrlPressed -> { c("ana"); true }
+            else -> false
+        }
+    }
+}
+
+@Composable
+private fun Tus(metin: String, koyu: Boolean = false) {
+    Text(metin, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = if (koyu) Color(0xFFD1D5DB) else Color(0xFF6B7280),
+        modifier = Modifier.border(1.dp, if (koyu) Color(0xFF4B5563) else Cizgi, RoundedCornerShape(5.dp)).background(if (koyu) Color.Transparent else Color.White, RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
+}
+
+private data class KomutOge(val ad: String, val alt: String, val ikon: ImageVector, val tus: String?, val calis: () -> Unit)
+
+private fun katla(s: String) = s.lowercase(TR).replace('ı', 'i').replace('ş', 's').replace('ğ', 'g').replace('ü', 'u').replace('ö', 'o').replace('ç', 'c').replace('İ', 'i')
+
+@Composable
+private fun KomutPaleti(
+    gruplar: List<JSONObject>, kasaVar: Boolean, admin: Boolean, anahtarlar: Set<String>,
+    anaEkran: () -> Unit, menuAc: (String?, String, String) -> Unit, kapat: () -> Unit,
+) {
+    var ara by remember { mutableStateOf("") }
+    var secili by remember { mutableStateOf(0) }
+    val odak = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { odak.requestFocus() } }
+    val hepsi = remember(gruplar, kasaVar, admin) {
+        buildList {
+            fun k(i: Int) { KasaBolum.sekme.value = i; Gezgin.git?.invoke("kasa") }
+            if (kasaVar) {
+                add(KomutOge("Satış ekranı", "Kasa", Icons.Filled.PointOfSale, "F1") { k(0) })
+                add(KomutOge("Masalar", "Kasa", Icons.Filled.TableRestaurant, "F2") { k(1) })
+                add(KomutOge("Paket · Al götür", "Kasa", Icons.Filled.DeliveryDining, "F3") { k(2) })
+                add(KomutOge("Online siparişler", "Kasa", Icons.Filled.Public, "F4") { k(3) })
+                add(KomutOge("Bugünkü satışlar", "Kasa", Icons.Filled.ReceiptLong, null) { k(4) })
+            }
+            add(KomutOge("Tüm menü", "Ana sayfa", Icons.Filled.Apps, "Ctrl Home") { anaEkran() })
+            Hizlilar.filter { it.anahtar != "kasa" && (it.anahtar in anahtarlar || (it.anahtar == "patron" && admin)) }
+                .forEach { h -> add(KomutOge(h.ad, "Hızlı işlem", h.ikon, null) { Gezgin.git?.invoke(h.rota) }) }
+            gruplar.forEach { g ->
+                val grupAd = guzelAd(KlasorAd[g.optString("ad")] ?: g.optString("ad"))
+                ogeler(g).forEach { o -> add(KomutOge(o.optString("ad"), grupAd, Ikonlar[o.optString("anahtar")] ?: Icons.Filled.Widgets, null) { menuAc(o.yerli(), o.optString("url"), o.optString("ad")) }) }
+            }
+            add(KomutOge("Profil ve ayarlarım", "Hesap", Icons.Filled.AccountCircle, null) { Gezgin.git?.invoke("profil") })
+            add(KomutOge("Kullanıcı değiştir", "Hesap", Icons.Filled.SwitchAccount, null) { Oturum.cikis() })
+        }
+    }
+    val sonuc = remember(ara, hepsi) {
+        val q = katla(ara.trim())
+        if (q.isEmpty()) hepsi else hepsi.filter { katla(it.ad).contains(q) || katla(it.alt).contains(q) }
+    }
+    if (secili >= sonuc.size) secili = 0
+    fun sec(o: KomutOge) { kapat(); o.calis() }
+
+    Box(
+        Modifier.fillMaxSize().background(Color(0x66111827)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = kapat),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            Modifier.padding(top = 90.dp).width(600.dp).shadow(24.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Color.White)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+        ) {
+            Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Search, null, tint = Color(0xFF9CA3AF), modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                androidx.compose.foundation.text.BasicTextField(
+                    ara, { ara = it; secili = 0 }, singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 16.sp, color = Murekkep, fontFamily = os.yaziTipi),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Turuncu),
+                    modifier = Modifier.weight(1f).focusRequester(odak).onPreviewKeyEvent { e ->
+                        if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (e.key) {
+                            androidx.compose.ui.input.key.Key.DirectionDown -> { if (sonuc.isNotEmpty()) secili = (secili + 1) % sonuc.size; true }
+                            androidx.compose.ui.input.key.Key.DirectionUp -> { if (sonuc.isNotEmpty()) secili = (secili - 1 + sonuc.size) % sonuc.size; true }
+                            androidx.compose.ui.input.key.Key.Enter, androidx.compose.ui.input.key.Key.NumPadEnter -> { sonuc.getOrNull(secili)?.let { sec(it) }; true }
+                            androidx.compose.ui.input.key.Key.Escape -> { kapat(); true }
+                            else -> false
+                        }
+                    },
+                    decorationBox = { alan -> Box { if (ara.isEmpty()) Text("Ekran, rapor veya işlem adı yazın…", fontSize = 16.sp, color = Color(0xFF9CA3AF)); alan() } }
+                )
+                Tus("Esc")
+            }
+            HorizontalDivider(color = Cizgi)
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(8.dp)) {
+                if (sonuc.isEmpty()) Text("Sonuç yok", color = Soluk, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+                sonuc.take(40).forEachIndexed { i, o ->
+                    val sec = i == secili
+                    Row(
+                        Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(10.dp)).background(if (sec) TuruncuAcik else Color.Transparent)
+                            .clickable { sec(o) }.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(30.dp).background(if (sec) Color.White else Color(0xFFF3F4F6), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                            Icon(o.ikon, null, tint = if (sec) Turuncu else Color(0xFF6B7280), modifier = Modifier.size(17.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(o.ad, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Murekkep, maxLines = 1)
+                        Spacer(Modifier.width(8.dp))
+                        Text(o.alt, fontSize = 12.sp, color = Soluk, maxLines = 1, modifier = Modifier.weight(1f))
+                        if (o.tus != null) Tus(o.tus)
+                    }
+                }
+            }
+            HorizontalDivider(color = Cizgi)
+            Row(Modifier.fillMaxWidth().background(Color(0xFFF9FAFB)).padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) { Tus("↑↓"); Spacer(Modifier.width(6.dp)); Text("seç", fontSize = 12.sp, color = Soluk) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Tus("Enter"); Spacer(Modifier.width(6.dp)); Text("aç", fontSize = 12.sp, color = Soluk) }
+                Spacer(Modifier.weight(1f))
+                Text("F1 Satış · F2 Masalar · F3 Paket · F4 Online · F5 Yenile", fontSize = 12.sp, color = Soluk)
             }
         }
     }
