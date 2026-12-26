@@ -1,0 +1,61 @@
+name: Bilgisayar (Windows)
+
+on:
+  push:
+    branches: [main, ios, pc]
+    paths-ignore: ['iosApp/**']
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Kurulum dosyasi (MSI)
+        shell: bash
+        run: |
+          set -o pipefail
+          SURUM=$(cat surum.txt | tr -d '[:space:]')
+          echo "SURUM=$SURUM" >> $GITHUB_ENV
+          gradle :desktopApp:packageMsi --no-daemon --stacktrace --console=plain 2>&1 | tee derleme.log
+          MSI=$(ls desktopApp/build/compose/binaries/main/msi/*.msi | head -1)
+          cp "$MSI" Teksos-Kurulum.msi
+          ls -la Teksos-Kurulum.msi
+
+      - name: Indirme sayfasina koy (pc-son)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete pc-son -y --cleanup-tag 2>/dev/null || true
+          gh release create pc-son Teksos-Kurulum.msi \
+            --title "Teksos Döner — Bilgisayar ${SURUM}" \
+            --notes "Windows kurulum dosyası (sürüm ${SURUM}, derleme ${{ github.run_number }}). İndirip çift tıklayın." \
+            --target ${{ github.sha }} --latest=false
+
+      - name: Hata kaydi
+        if: failure()
+        shell: bash
+        run: |
+          git config user.name "derleme"
+          git config user.email "derleme@users.noreply.github.com"
+          tail -c 60000 derleme.log > /tmp/derleme.log 2>/dev/null || echo "kayit yok" > /tmp/derleme.log
+          git checkout --orphan pc-sonuc
+          git rm -rf --cached . >/dev/null
+          cp /tmp/derleme.log derleme.log
+          git add -f derleme.log
+          git commit -m "PC derleme hatasi #${{ github.run_number }}"
+          git push -f origin pc-sonuc

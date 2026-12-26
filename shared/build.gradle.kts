@@ -2,7 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 /*
  * Ortak modül: bütün ekranlar ve sunucu bağlantısı burada.
- * Android uygulaması (app) ve iPhone uygulaması (iosApp) aynı kodu kullanır.
+ * Android (app), iPhone (iosApp) ve bilgisayar (desktopApp) uygulamaları aynı kodu kullanır.
  */
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
@@ -15,6 +15,9 @@ val ktor = "3.3.3"
 
 kotlin {
     androidTarget {
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+    jvm("desktop") {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
     listOf(iosArm64(), iosSimulatorArm64()).forEach { t ->
@@ -45,6 +48,12 @@ kotlin {
         androidMain.dependencies {
             implementation("io.ktor:ktor-client-android:$ktor")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+        }
+        val desktopMain by getting {
+            dependencies {
+                implementation("io.ktor:ktor-client-java:$ktor")
+                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
+            }
         }
         iosMain.dependencies {
             implementation("io.ktor:ktor-client-darwin:$ktor")

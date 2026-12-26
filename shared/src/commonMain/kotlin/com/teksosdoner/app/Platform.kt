@@ -10,8 +10,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * Ekranlar yalnızca bu arayüzü kullanır; böylece aynı ekran kodu iki telefonda da çalışır.
  */
 interface Platform {
-    /** "Android" ya da "iOS" */
+    /** "Android", "iOS" ya da "Windows" */
     val ad: String
+    /** Telefon mu (kamera, konum, bildirim izni var mı)? Bilgisayar sürümünde false */
+    val telefon: Boolean get() = true
     /** Uygulama sürümü, ör. "3.2.0 (24)" */
     val surum: String
     /** Kalıcı küçük ayarlar */

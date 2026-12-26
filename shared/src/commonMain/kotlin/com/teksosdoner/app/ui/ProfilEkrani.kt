@@ -105,8 +105,8 @@ fun ProfilEkrani() {
                     Text("Siparişler ve diğer sayfalar seçili şubeyi gösterir. Özet ekranında tüm şubeler birlikte görünür.", color = Soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                 }
             }
-            BolumBaslik("Telefon ayarları", Modifier.padding(start = 4.dp))
-            Kart {
+            if (os.telefon) BolumBaslik("Telefon ayarları", Modifier.padding(start = 4.dp))
+            if (os.telefon) Kart {
                 AyarSatir(
                     "Bildirimler", if (bildirimAcik) "Açık" else "Kapalı — yeni paket ve uyarılar gelmez", bildirimAcik,
                     if (bildirimAcik) null else "İzin ver"
