@@ -166,7 +166,7 @@ object MasaustuDurum {
             _d.value = CanliDurum(gecmis.getOrNull()?.optDouble("total") ?: once.ciro, gecmis.getOrNull()?.optInt("count") ?: once.satis,
                 if (durum != null) acik.size else once.acikAdet, if (durum != null) acik.sum() else once.acikTutar,
                 if (durum != null) masalar?.size ?: 0 else once.masaDolu, if (durum != null) paketler.size else once.paket, gelen ?: once.gelen,
-                once.kasa, once.kasaGerekli, bagli = gecmis.isSuccess || durum != null, zaman = yerelZaman())
+                once.kasa, once.kasaGerekli, bagli = gecmis.isSuccess || durum != null || kasa != null || gelen != null, zaman = yerelZaman())
             return
         }
         _d.value = CanliDurum(
@@ -174,7 +174,7 @@ object MasaustuDurum {
             if (durum != null) acik.size else null, if (durum != null) acik.sum() else null,
             masalar?.size ?: 0, paketler.size, gelen ?: 0,
             kasa?.optJSONObject("session"), kasa?.optBoolean("required") == true,
-            bagli = gecmis.isSuccess || durum != null, zaman = yerelZaman(),
+            bagli = gecmis.isSuccess || durum != null || kasa != null || gelen != null, zaman = yerelZaman(),
         )
     }
 }
