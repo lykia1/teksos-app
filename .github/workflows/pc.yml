@@ -84,15 +84,23 @@ jobs:
           sleep 25
           import -window root ekran.png || true
           tail -60 calisma.log >> derleme.log
+      - name: Sunucu yanit tanisi
+        if: always()
+        run: |
+          U="https://teksosdonerbesevler.com/app_api.php?r=giris"
+          B='{"kullanici_adi":"tani_deneme","sifre":"x","cihaz":"00000000000000000000000000000000"}'
+          { echo "== HTTP/2, sikistirmasiz"; curl -s -i --http2 -X POST "$U" -H "Content-Type: application/json" -H "Accept: application/json" -A "TeksosApp/3.0 TeksosNative Windows" -d "$B" | head -c 1500; echo;
+            echo "== HTTP/1.1"; curl -s -i --http1.1 -X POST "$U" -H "Content-Type: application/json" -H "Accept: application/json" -A "TeksosApp/3.0 TeksosNative Windows" -d "$B" | head -c 1500; echo;
+            echo "== Android UA"; curl -s -i -X POST "$U" -H "Content-Type: application/json" -A "TeksosApp/3.0 TeksosNative Android" -d "$B" | head -c 800; } > tani.txt 2>&1 || true
       - name: Sonucu yaz
         if: always()
         run: |
           git config user.name "derleme"
           git config user.email "derleme@users.noreply.github.com"
-          mkdir -p /tmp/s && cp ekran.png derleme.log /tmp/s/ 2>/dev/null || true
+          mkdir -p /tmp/s && cp ekran.png derleme.log tani.txt /tmp/s/ 2>/dev/null || true
           git checkout --orphan pc-ekran
           git rm -rf --cached . >/dev/null
           cp /tmp/s/* . 2>/dev/null || true
-          git add -f ekran.png derleme.log 2>/dev/null || true
+          git add -f ekran.png derleme.log tani.txt 2>/dev/null || true
           git commit -m "PC ekran #${{ github.run_number }}" || true
           git push -f origin pc-ekran

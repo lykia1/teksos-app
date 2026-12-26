@@ -51,7 +51,7 @@ kotlin {
         }
         val desktopMain by getting {
             dependencies {
-                implementation("io.ktor:ktor-client-java:$ktor")
+                implementation("io.ktor:ktor-client-okhttp:$ktor")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
             }
         }
