@@ -123,7 +123,7 @@ private fun SubeCip(secili: Boolean, ad: String, tikla: () -> Unit) {
         label = { Text(ad, fontWeight = FontWeight.SemiBold) },
         leadingIcon = { Icon(Icons.Filled.Storefront, null, Modifier.size(18.dp)) },
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Koyu, selectedLabelColor = Color.White, selectedLeadingIconColor = Color(0xFFFDBA74),
+            selectedContainerColor = (if (os.telefon) Koyu else Turuncu), selectedLabelColor = Color.White, selectedLeadingIconColor = Color(0xFFFDBA74),
             containerColor = Yuzey, labelColor = Murekkep, iconColor = Soluk
         )
     )

@@ -128,7 +128,7 @@ fun GirisEkrani() {
                 Text("Yönetim · Kasa · Kurye", color = Color(0xFFD6D3D1), fontSize = 15.sp)
             }
             if (os.telefon) Spacer(Modifier.weight(1f))
-            Surface(color = Color.White, shape = if (os.telefon) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = Yuzey, shape = if (os.telefon) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(28.dp), border = if (os.telefon) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0x1AFFFFFF)), shadowElevation = if (os.telefon) 0.dp else 24.dp, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (bekleme == null) "Giriş yapın" else "Doğrulama kodu", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                     val alanRenk = OutlinedTextFieldDefaults.colors(focusedBorderColor = Turuncu, focusedLabelColor = Turuncu, cursorColor = Turuncu)

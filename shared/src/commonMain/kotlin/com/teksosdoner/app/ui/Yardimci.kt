@@ -57,7 +57,7 @@ fun Cip2(secili: Boolean, metin: String, sayi: Int = 0, tikla: () -> Unit) {
                     modifier = Modifier.background(Kirmizi, RoundedCornerShape(999.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
             }
         },
-        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Koyu, selectedLabelColor = Color.White, containerColor = Yuzey, labelColor = Murekkep)
+        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = (if (os.telefon) Koyu else Turuncu), selectedLabelColor = Color.White, containerColor = Yuzey, labelColor = Murekkep)
     )
 }
 

@@ -102,7 +102,7 @@ private fun Cip(secili: Boolean, metin: String, tikla: () -> Unit) {
         selected = secili, onClick = tikla, label = { Text(metin, fontWeight = FontWeight.SemiBold) },
         shape = RoundedCornerShape(999.dp),
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Koyu, selectedLabelColor = Color.White, containerColor = Yuzey, labelColor = Murekkep
+            selectedContainerColor = (if (os.telefon) Koyu else Turuncu), selectedLabelColor = Color.White, containerColor = Yuzey, labelColor = Murekkep
         )
     )
 }

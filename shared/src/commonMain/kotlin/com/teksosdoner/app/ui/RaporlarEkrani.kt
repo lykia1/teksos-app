@@ -162,7 +162,7 @@ private fun DonemCip(secili: Boolean, ad: String, ikonlu: Boolean = false, tikla
         label = { Text(ad, fontWeight = FontWeight.SemiBold) },
         leadingIcon = if (ikonlu) ({ Icon(Icons.Filled.DateRange, null, Modifier.padding(0.dp)) }) else null,
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Koyu, selectedLabelColor = Color.White, selectedLeadingIconColor = Color.White,
+            selectedContainerColor = (if (os.telefon) Koyu else Turuncu), selectedLabelColor = Color.White, selectedLeadingIconColor = Color.White,
             containerColor = Yuzey, labelColor = Murekkep
         )
     )
