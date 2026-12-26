@@ -75,10 +75,11 @@ fun Ekran(
     geri: (() -> Unit)? = null,
     eylemler: @Composable RowScope.() -> Unit = {},
     tamGenislik: Boolean = false,
+    baslikGoster: Boolean = true,
     icerik: @Composable () -> Unit,
 ) {
     if (!os.telefon) {
-        MasaustuBaslik(baslik, altBaslik, geri, eylemler, tamGenislik, icerik)
+        MasaustuBaslik(baslik, altBaslik, geri, eylemler, tamGenislik, baslikGoster, icerik)
         return
     }
     Scaffold(
@@ -249,7 +250,7 @@ fun DagilimListe(satirlar: List<Triple<String, Double, String?>>) {
 }
 
 
-/** Bilgisayar ekran başlığı: tek, açık renkli çubuk — Ana Ekran düğmesi, geri, başlık, eylemler, kullanıcı ve saat. */
+/** Bilgisayar: üst uygulama çubuğu MasaustuDuzen'de; burada yalnızca sayfa başlığı + içerik. */
 @Composable
 private fun MasaustuBaslik(
     baslik: String,
@@ -257,51 +258,11 @@ private fun MasaustuBaslik(
     geri: (() -> Unit)?,
     eylemler: @Composable RowScope.() -> Unit,
     tamGenislik: Boolean,
+    baslikGoster: Boolean,
     icerik: @Composable () -> Unit,
 ) {
-    val ben by Oturum.ben.collectAsState()
-    var saat by remember { mutableStateOf(yerelZaman()) }
-    LaunchedEffect(Unit) { while (true) { saat = yerelZaman(); kotlinx.coroutines.delay(20_000) } }
-    Column(Modifier.fillMaxSize().masaustuZemin()) {
-        Row(
-            Modifier.fillMaxWidth().height(76.dp).background(Color(0xCC0E1015)).drawBehind {
-                drawLine(Cizgi, androidx.compose.ui.geometry.Offset(0f, size.height - 1), androidx.compose.ui.geometry.Offset(size.width, size.height - 1), 1.5f)
-            }.padding(horizontal = 18.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Gezgin.anaEkran?.let { anaEkran ->
-                Row(
-                    Modifier.height(46.dp).background(Turuncu, RoundedCornerShape(12.dp)).clickable(onClick = anaEkran).padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Filled.Home, null, tint = Color.White, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Ana Ekran", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                }
-                Spacer(Modifier.width(10.dp))
-            }
-            if (geri != null) {
-                Box(
-                    Modifier.size(46.dp).border(1.dp, Cizgi, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).clickable(onClick = geri),
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = Murekkep) }
-                Spacer(Modifier.width(14.dp))
-            } else Spacer(Modifier.width(6.dp))
-            Column(Modifier.weight(1f)) {
-                Text(baslik, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = Murekkep, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (!altBaslik.isNullOrEmpty()) Text(altBaslik, fontSize = 13.sp, color = Soluk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Murekkep) {
-                Row(verticalAlignment = Alignment.CenterVertically, content = eylemler)
-            }
-            Spacer(Modifier.width(16.dp))
-            Box(Modifier.width(1.dp).height(36.dp).background(Cizgi))
-            Spacer(Modifier.width(16.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(saat.substring(11, 16), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = Murekkep)
-                Text(ben?.optString("ad").orEmpty(), fontSize = 12.sp, color = Soluk, maxLines = 1)
-            }
-        }
+    Column(Modifier.fillMaxSize()) {
+        if (baslikGoster) SayfaBasligi(baslik, altBaslik, geri, eylemler)
         // Telefon düzenindeki ekranlar geniş monitörde aşırı yayılmasın: ortada, en fazla 1240dp
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Box(if (tamGenislik) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 1240.dp).fillMaxWidth()) { icerik() }

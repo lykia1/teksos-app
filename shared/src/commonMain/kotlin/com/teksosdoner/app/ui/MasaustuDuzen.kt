@@ -5,6 +5,19 @@ package com.teksosdoner.app.ui
 import com.teksosdoner.app.*
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material.icons.filled.TableRestaurant
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material3.HorizontalDivider
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -74,15 +87,16 @@ import com.teksosdoner.app.json.JSONObject
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /* =====================================================================================
- * Bilgisayar düzeni (YemekPOS tarzı): menü yok, açılışta büyük kare düğmeler.
- * Sık kullanılanlar doğrudan ekranı açar; diğerleri klasör düğmesinin (ör. PERSONEL) altındadır.
- * Ana ekran dışındaki ekranlarda üstte ince bir şerit: Ana Ekran düğmesi, kullanıcı, saat.
+ * Bilgisayar düzeni — "kurumsal aydınlık" (Square / Toast tarzı)
+ *  • Üstte beyaz uygulama çubuğu: logo, modül sekmeleri (Satış, Masalar, Paket, Online, Siparişler,
+ *    Raporlar, Tüm menü), kullanıcı.
+ *  • Ortada ekran içeriği (gri zemin, beyaz paneller).
+ *  • Altta durum çubuğu: kasa, yazıcı/sunucu, şube · sürüm, tarih-saat.
  * ===================================================================================== */
 
-private val SeritZemin = Color(0xFF151210)
-private val KaroTuruncu = Color(0xFFE8590C)
-private val KaroKoyu = Color(0xFFFF8A3D)
-private val KaroGri = Color(0xFF94A3B8)
+private val KaroTuruncu = Color(0xFFEA580C)
+private val KaroKoyu = Color(0xFF2563EB)
+private val KaroGri = Color(0xFF6B7280)
 
 /** Sunucudaki menü (yetkiye göre süzülmüş); ana ekran ve klasörler ortak kullanır */
 private object MasaustuMenu {
@@ -97,13 +111,15 @@ private data class Hizli(val anahtar: String, val rota: String, val ad: String, 
 
 /** Ana ekranda doğrudan açılan, her gün kullanılan bölümler (yetki varsa görünür) */
 private val Hizlilar = listOf(
-    Hizli("kasa", "kasa", "SATIŞ · KASA", Icons.Filled.PointOfSale),
-    Hizli("siparisler", "siparisler", "SİPARİŞLER", Icons.Filled.ReceiptLong),
-    Hizli("gider", "gider", "GİDER GİRİŞİ", Icons.Filled.Payments),
-    Hizli("gunsonu", "gunsonu", "KASA KAPANIŞ (Z)", Icons.Filled.LockClock),
-    Hizli("patron", "patron", "ÖZET", Icons.Filled.Dashboard),
+    Hizli("kasa", "kasa", "Satış · Kasa", Icons.Filled.PointOfSale),
+    Hizli("siparisler", "siparisler", "Siparişler", Icons.Filled.ReceiptLong),
+    Hizli("gider", "gider", "Gider girişi", Icons.Filled.Payments),
+    Hizli("gunsonu", "gunsonu", "Gün sonu (Z)", Icons.Filled.LockClock),
+    Hizli("patron", "patron", "Patron özeti", Icons.Filled.Dashboard),
 )
-private val HizliAnahtar = Hizlilar.map { it.anahtar }.toSet() + "pano"
+private val HizliAciklama = mapOf("kasa" to "Adisyon aç, ödeme al", "siparisler" to "Bugünkü ve geçmiş siparişler",
+    "gider" to "Kasadan çıkan para", "gunsonu" to "Z raporu ve kasa sayımı", "patron" to "Canlı ciro ve kâr")
+internal val HizliAnahtar = Hizlilar.map { it.anahtar }.toSet() + "pano"
 
 /** Klasör adları ve simgeleri (sunucudaki menü gruplarından) */
 private val KlasorAd = mapOf("Satış" to "MÜŞTERİ & KURYE", "Menü" to "MENÜ & ÜRÜNLER", "Raporlar" to "RAPORLAR",
@@ -117,108 +133,237 @@ private fun ogeler(grup: JSONObject): List<JSONObject> =
 
 private fun JSONObject.yerli(): String? = if (isNull("yerli")) null else optString("yerli").ifEmpty { null }
 
+
+/* ---------- Canlı durum (üst sekmelerdeki sayılar, alt çubuk, ana sayfa kartları) ---------- */
+
+class CanliDurum(
+    val ciro: Double?, val satis: Int?, val acikAdet: Int?, val acikTutar: Double?,
+    val masaDolu: Int, val paket: Int, val gelen: Int,
+    val kasa: JSONObject?, val kasaGerekli: Boolean, val bagli: Boolean, val zaman: String,
+)
+
+object MasaustuDurum {
+    private val _d = MutableStateFlow<CanliDurum?>(null)
+    val durum: StateFlow<CanliDurum?> = _d
+    suspend fun yenile() {
+        val gecmis = runCatching { Api.kasa("history").optJSONObject("today") }
+        val durum = runCatching { Api.kasa("status") }.getOrNull()
+        val kasa = runCatching { Api.kasa("cash_status") }.getOrNull()
+        val gelen = runCatching { Api.kasa("incoming").optJSONArray("orders").nesneler().size }.getOrNull()
+        val masalar = durum?.optJSONArray("tables").nesneler().filter { it.optInt("order_id") > 0 }
+        val paketler = durum?.let { it.optJSONArray("deliveries").nesneler() + it.optJSONArray("takeaways").nesneler() } ?: emptyList()
+        val acik = (masalar ?: emptyList()).map { it.optDouble("total") } + paketler.map { it.optDouble("total") }
+        _d.value = CanliDurum(
+            gecmis.getOrNull()?.optDouble("total"), gecmis.getOrNull()?.optInt("count"),
+            if (durum != null) acik.size else null, if (durum != null) acik.sum() else null,
+            masalar?.size ?: 0, paketler.size, gelen ?: 0,
+            kasa?.optJSONObject("session"), kasa?.optBoolean("required") == true,
+            bagli = gecmis.isSuccess || durum != null, zaman = yerelZaman(),
+        )
+    }
+}
+
+/** Kasa ekranının hangi bölümü açık (üst sekmelerden seçilir) */
+object KasaBolum { val sekme = MutableStateFlow(0) }
+
+
 @Composable
 fun MasaustuDuzen(rota: String?, anaEkran: () -> Unit, icerik: @Composable () -> Unit) {
     val ben by Oturum.ben.collectAsState()
+    val gruplar by MasaustuMenu.gruplar.collectAsState()
+    val durum by MasaustuDurum.durum.collectAsState()
+    val kasaSekme by KasaBolum.sekme.collectAsState()
     LaunchedEffect(ben?.optString("sube")) { MasaustuMenu.yukle() }
-    Column(Modifier.fillMaxSize().masaustuZemin()) {
+    LaunchedEffect(ben?.optString("sube")) { while (true) { MasaustuDurum.yenile(); kotlinx.coroutines.delay(30_000) } }
+    var saat by remember { mutableStateOf(yerelZaman()) }
+    LaunchedEffect(Unit) { while (true) { saat = yerelZaman(); kotlinx.coroutines.delay(15_000) } }
+
+    val anahtarlar = gruplar.orEmpty().flatMap { gr -> gr.optJSONArray("ogeler").nesneler().map { it.optString("anahtar") } }.toSet()
+    val admin = ben?.optBoolean("admin") == true
+    val kasaVar = "kasa" in anahtarlar
+    fun kasaAc(i: Int) { KasaBolum.sekme.value = i; Gezgin.git?.invoke("kasa") }
+
+    Column(Modifier.fillMaxSize().background(Zemin)) {
+        // ---------- Üst uygulama çubuğu ----------
+        Row(
+            Modifier.fillMaxWidth().height(60.dp).background(Color.White).padding(start = 16.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = anaEkran).padding(4.dp)) { os.Logo(Modifier.height(34.dp)) }
+            Spacer(Modifier.width(16.dp))
+            Row(Modifier.fillMaxHeight()) {
+                if (kasaVar) {
+                    UstSekme("Satış", Icons.Filled.PointOfSale, rota == "kasa" && kasaSekme == 0) { kasaAc(0) }
+                    UstSekme("Masalar", Icons.Filled.TableRestaurant, rota == "kasa" && kasaSekme == 1, durum?.masaDolu ?: 0) { kasaAc(1) }
+                    UstSekme("Paket", Icons.Filled.DeliveryDining, rota == "kasa" && kasaSekme == 2, durum?.paket ?: 0) { kasaAc(2) }
+                    UstSekme("Online", Icons.Filled.Public, rota == "kasa" && kasaSekme == 3, durum?.gelen ?: 0, uyari = true) { kasaAc(3) }
+                }
+                if ("siparisler" in anahtarlar || admin) UstSekme("Siparişler", Icons.Filled.ReceiptLong, rota == "siparisler") { Gezgin.git?.invoke("siparisler") }
+                if ("raporlar" in anahtarlar || admin) UstSekme("Raporlar", Icons.Filled.Insights, rota == "raporlar") { Gezgin.git?.invoke("raporlar") }
+                UstSekme("Tüm menü", Icons.Filled.Apps, rota == null || rota == "baslangic" || rota.startsWith("klasor")) { anaEkran() }
+            }
+            Spacer(Modifier.weight(1f))
+            Row(
+                Modifier.clip(RoundedCornerShape(10.dp)).clickable { Gezgin.git?.invoke("profil") }.padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val ad = ben?.optString("ad").orEmpty()
+                Box(Modifier.size(36.dp).background(Color(0xFFFFEDD5), CircleShape), contentAlignment = Alignment.Center) {
+                    Text(ad.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }.uppercase(TR), color = TuruncuKoyu, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(ad, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Murekkep, maxLines = 1)
+                    Text((if (admin) "Yönetici" else "Personel") + " · " + ben?.optString("sube_ad").orEmpty(), fontSize = 11.sp, color = Soluk, maxLines = 1)
+                }
+            }
+        }
+        HorizontalDivider(color = Cizgi)
+        // ---------- İçerik ----------
         Box(Modifier.weight(1f).fillMaxWidth()) { icerik() }
+        // ---------- Durum çubuğu ----------
+        HorizontalDivider(color = Cizgi)
+        Row(
+            Modifier.fillMaxWidth().height(30.dp).background(Color.White).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            val d = durum
+            when {
+                d?.kasa != null -> DurumOge(Yesil, "Kasa açık · çekmecede " + tl(d.kasa.optDouble("expected")))
+                d?.kasaGerekli == true -> DurumOge(Kirmizi, "Kasa kapalı")
+                d != null -> DurumOge(Yesil, "Kasa hazır")
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (d?.bagli != false) Icons.Filled.Wifi else Icons.Filled.WifiOff, null, tint = if (d?.bagli != false) Soluk else Kirmizi, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (d?.bagli != false) "Sunucu bağlı" else "Sunucuya ulaşılamıyor", fontSize = 12.sp, color = if (d?.bagli != false) Soluk else Kirmizi)
+            }
+            if ((d?.gelen ?: 0) > 0) DurumOge(Kirmizi, "${d!!.gelen} online sipariş onay bekliyor")
+            Spacer(Modifier.weight(1f))
+            Text(ben?.optString("marka").orEmpty().ifEmpty { "Teksos Döner" } + " · Sürüm " + os.surum, fontSize = 12.sp, color = Soluk, maxLines = 1)
+            Text(kisaTarih(saat.substring(0, 10)) + "." + saat.substring(0, 4) + " · " + saat.substring(11, 16), fontSize = 12.sp, color = Murekkep, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
-/** Ana ekrandaki canlı durum kartları için veri (her dakika yenilenir). */
-private class AnaDurum(val ciro: Double?, val satis: Int?, val acikAdet: Int?, val acikTutar: Double?, val kasa: JSONObject?, val kasaGerekli: Boolean, val gelen: Int?)
-
-private suspend fun anaDurumYukle(): AnaDurum {
-    val gecmis = runCatching { Api.kasa("history").optJSONObject("today") }.getOrNull()
-    val durum = runCatching { Api.kasa("status") }.getOrNull()
-    val kasa = runCatching { Api.kasa("cash_status") }.getOrNull()
-    val gelen = runCatching { Api.kasa("incoming").optJSONArray("orders").nesneler().size }.getOrNull()
-    val acik = durum?.let { d ->
-        d.optJSONArray("tables").nesneler().filter { it.optInt("order_id") > 0 }.map { it.optDouble("total") } +
-            d.optJSONArray("deliveries").nesneler().map { it.optDouble("total") } + d.optJSONArray("takeaways").nesneler().map { it.optDouble("total") }
+@Composable
+private fun UstSekme(ad: String, ikon: ImageVector, secili: Boolean, sayi: Int = 0, uyari: Boolean = false, tikla: () -> Unit) {
+    val renk = if (secili) Murekkep else Color(0xFF4B5563)
+    Box(Modifier.fillMaxHeight().clickable(onClick = tikla)) {
+        Row(Modifier.fillMaxHeight().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(ikon, null, tint = if (secili) Turuncu else Color(0xFF6B7280), modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(ad, fontSize = 14.sp, fontWeight = if (secili) FontWeight.SemiBold else FontWeight.Medium, color = renk)
+            if (sayi > 0) {
+                Spacer(Modifier.width(7.dp))
+                Box(
+                    Modifier.background(if (uyari) KirmiziAcik else Color(0xFFF3F4F6), RoundedCornerShape(10.dp)).padding(horizontal = 7.dp, vertical = 2.dp)
+                ) { Text(sayi.toString(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (uyari) Color(0xFFB91C1C) else Color(0xFF374151)) }
+            }
+        }
+        if (secili) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(Turuncu))
     }
-    return AnaDurum(gecmis?.optDouble("total"), gecmis?.optInt("count"), acik?.size, acik?.sum(),
-        kasa?.optJSONObject("session"), kasa?.optBoolean("required") == true, gelen)
 }
 
-/** Bilgisayar açılış ekranı: üstte karşılama bandı + canlı durum, altta büyük kare düğmeler */
+@Composable
+private fun DurumOge(renk: Color, metin: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(7.dp).background(renk, CircleShape))
+        Spacer(Modifier.width(6.dp))
+        Text(metin, fontSize = 12.sp, color = Soluk, maxLines = 1)
+    }
+}
+
+/* ---------- Ortak sayfa parçaları ---------- */
+
+/** Sayfa başlığı (gri zemin üstünde): isteğe bağlı geri, başlık, alt başlık, sağda eylemler */
+@Composable
+fun SayfaBasligi(baslik: String, altBaslik: String? = null, geri: (() -> Unit)? = null, eylemler: @Composable RowScope.() -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (geri != null) {
+            Box(
+                Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color.White).border(1.dp, Cizgi, RoundedCornerShape(10.dp)).clickable(onClick = geri),
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = Murekkep, modifier = Modifier.size(18.dp)) }
+            Spacer(Modifier.width(14.dp))
+        }
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
+            Text(baslik, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Murekkep, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!altBaslik.isNullOrEmpty()) {
+                Spacer(Modifier.width(10.dp))
+                Text(altBaslik, fontSize = 13.sp, color = Soluk, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 2.dp))
+            }
+        }
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color(0xFF374151)) {
+            Row(verticalAlignment = Alignment.CenterVertically, content = eylemler)
+        }
+    }
+}
+
+/** Beyaz, ince kenarlı panel */
+@Composable
+fun Panel(modifier: Modifier = Modifier, dolgu: androidx.compose.ui.unit.Dp = 18.dp, icerik: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, Cizgi, RoundedCornerShape(12.dp)).padding(dolgu), content = icerik)
+}
+
+/* ---------- Tüm menü (açılış) ---------- */
+
 @Composable
 fun MasaustuAnaSayfa(ac: (String) -> Unit, klasorAc: (String) -> Unit, menuAc: (String?, String, String) -> Unit) {
     val ben by Oturum.ben.collectAsState()
     val gruplar by MasaustuMenu.gruplar.collectAsState()
-    var saat by remember { mutableStateOf(yerelZaman()) }
-    var durum by remember { mutableStateOf<AnaDurum?>(null) }
-    LaunchedEffect(Unit) { while (true) { saat = yerelZaman(); kotlinx.coroutines.delay(20_000) } }
-    LaunchedEffect(ben?.optString("sube")) { while (true) { durum = anaDurumYukle(); kotlinx.coroutines.delay(60_000) } }
+    val d by MasaustuDurum.durum.collectAsState()
+    val saat = d?.zaman ?: yerelZaman()
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        // Karşılama bandı
-        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0x66000000), Color.Transparent)))) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 26.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.background(Yuzey, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) { os.Logo(Modifier.height(52.dp)) }
-                Spacer(Modifier.width(22.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(selamla(saat) + ", " + ben?.optString("ad").orEmpty().substringBefore(' '), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                        Icon(Icons.Filled.Storefront, null, tint = Color(0xFFFDBA74), modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(ben?.optString("sube_ad").orEmpty().ifEmpty { "Teksos Döner" }, color = Color(0xFFD6D3D1), fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    }
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(saat.substring(11, 16), fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, lineHeight = 48.sp)
-                    Text(kisaTarih(saat.substring(0, 10)) + "." + saat.substring(0, 4) + " · " + gunAdi(saat.substring(0, 10)), color = Color(0xFFD6D3D1), fontSize = 14.sp)
-                }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 22.dp)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text(selamla(saat) + ", " + ben?.optString("ad").orEmpty().substringBefore(' '), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Murekkep)
+                Text(gunAdi(saat.substring(0, 10)) + ", " + kisaTarih(saat.substring(0, 10)) + "." + saat.substring(0, 4) + " · " + ben?.optString("sube_ad").orEmpty(), fontSize = 14.sp, color = Soluk)
             }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 24.dp)) {
-            // Canlı durum
-            val d = durum
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                DurumKutusu("Bugünkü ciro", d?.ciro?.let { tl(it) } ?: "—", d?.satis?.let { "$it satış" }, Icons.Filled.TrendingUp, Yesil, Modifier.weight(1f)) { ac("kasa") }
-                DurumKutusu("Açık adisyon", d?.acikAdet?.toString() ?: "—", d?.acikTutar?.let { tl(it) + " bekliyor" }, Icons.Filled.ReceiptLong, Sari, Modifier.weight(1f)) { ac("kasa") }
-                DurumKutusu("Kasa", when { d == null -> "—"; d.kasa != null -> "Açık"; d.kasaGerekli -> "Kapalı"; else -> "Hazır" },
-                    d?.kasa?.let { "Çekmecede " + tl(it.optDouble("expected")) }, Icons.Filled.PointOfSale,
-                    if (d?.kasa == null && d?.kasaGerekli == true) Kirmizi else Mavi, Modifier.weight(1f)) { ac("kasa") }
-                DurumKutusu("Online bekleyen", d?.gelen?.toString() ?: "—", if ((d?.gelen ?: 0) > 0) "Onay bekliyor" else "Yeni sipariş yok", Icons.Filled.NotificationsActive,
-                    if ((d?.gelen ?: 0) > 0) Kirmizi else Color(0xFF7C3AED), Modifier.weight(1f)) { ac("kasa") }
+        Spacer(Modifier.height(18.dp))
+        // Metrik kartları
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            val v = d
+            Metrik("Bugünkü ciro", v?.ciro?.let { tl(it) } ?: "—", v?.satis?.let { "$it satış" } ?: "", Icons.Filled.TrendingUp, Yesil, Modifier.weight(1f)) { ac("raporlar") }
+            Metrik("Açık adisyon", v?.acikAdet?.toString() ?: "—", v?.acikTutar?.let { tl(it) + " tahsil edilecek" } ?: "", Icons.Filled.ReceiptLong, Sari, Modifier.weight(1f)) { KasaBolum.sekme.value = 1; ac("kasa") }
+            Metrik("Kasa", when { v == null -> "—"; v.kasa != null -> "Açık"; v.kasaGerekli -> "Kapalı"; else -> "Hazır" },
+                v?.kasa?.let { "Çekmecede " + tl(it.optDouble("expected")) } ?: "", Icons.Filled.PointOfSale, Mavi, Modifier.weight(1f)) { KasaBolum.sekme.value = 0; ac("kasa") }
+            Metrik("Online bekleyen", (v?.gelen ?: 0).toString(), if ((v?.gelen ?: 0) > 0) "Onay bekliyor" else "Yeni sipariş yok", Icons.Filled.NotificationsActive,
+                if ((v?.gelen ?: 0) > 0) Kirmizi else Color(0xFF7C3AED), Modifier.weight(1f)) { KasaBolum.sekme.value = 3; ac("kasa") }
+        }
+        Spacer(Modifier.height(26.dp))
+        val g = gruplar
+        if (g == null) Yukleniyor() else {
+            val anahtarlar = g.flatMap { gr -> gr.optJSONArray("ogeler").nesneler().map { it.optString("anahtar") } }.toSet()
+            val admin = ben?.optBoolean("admin") == true
+            val hizli = Hizlilar.filter { it.anahtar in anahtarlar || (it.anahtar == "patron" && admin) }
+            BolumEtiketi("Hızlı işlemler")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                hizli.forEach { h -> ModulKarti(h.ad, HizliAciklama[h.anahtar], h.ikon, KaroTuruncu, vurgu = true) { if (h.anahtar == "kasa") KasaBolum.sekme.value = 0; ac(h.rota) } }
             }
-            Spacer(Modifier.height(30.dp))
-            val g = gruplar
-            if (g == null) {
-                Yukleniyor()
-            } else {
-                val anahtarlar = g.flatMap { gr -> gr.optJSONArray("ogeler").nesneler().map { it.optString("anahtar") } }.toSet()
-                val admin = ben?.optBoolean("admin") == true
-                val hizli = Hizlilar.filter { it.anahtar in anahtarlar || (it.anahtar == "patron" && admin) }
-                val klasorler = g.filter { ogeler(it).isNotEmpty() }
-                BolumEtiketi("HIZLI İŞLEMLER")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    hizli.forEach { h ->
-                        val rozet = when (h.anahtar) { "kasa" -> d?.acikAdet?.takeIf { it > 0 }; "siparisler" -> d?.gelen?.takeIf { it > 0 }; else -> null }
-                        KareDugme(h.ad, h.ikon, KaroTuruncu, rozet = rozet) { ac(h.rota) }
+            Spacer(Modifier.height(26.dp))
+            BolumEtiketi("Tüm bölümler")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                g.filter { ogeler(it).isNotEmpty() }.forEach { gr ->
+                    val ad = gr.optString("ad")
+                    val icindekiler = ogeler(gr)
+                    ModulKarti(guzelAd(KlasorAd[ad] ?: ad), if (icindekiler.size > 1) icindekiler.take(3).joinToString(" · ") { it.optString("ad") } else icindekiler[0].optString("ad"),
+                        KlasorIkon[ad] ?: Icons.Filled.Widgets, GrupRenk[ad] ?: KaroKoyu, sayi = icindekiler.size) {
+                        if (icindekiler.size == 1) icindekiler[0].let { menuAc(it.yerli(), it.optString("url"), it.optString("ad")) } else klasorAc(ad)
                     }
                 }
-                Spacer(Modifier.height(30.dp))
-                BolumEtiketi("BÖLÜMLER")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    klasorler.forEach { gr ->
-                        val ad = gr.optString("ad")
-                        val icindekiler = ogeler(gr)
-                        KareDugme(KlasorAd[ad] ?: ad.uppercase(TR), KlasorIkon[ad] ?: Icons.Filled.Widgets, KaroKoyu,
-                            alt = if (icindekiler.size > 1) "${icindekiler.size} bölüm" else null) {
-                            // Tek öğeli klasör doğrudan açılır
-                            if (icindekiler.size == 1) icindekiler[0].let { menuAc(it.yerli(), it.optString("url"), it.optString("ad")) } else klasorAc(ad)
-                        }
-                    }
-                    KareDugme("PROFİL", Icons.Filled.AccountCircle, KaroGri) { ac("profil") }
-                    KareDugme("KULLANICI DEĞİŞTİR", Icons.Filled.SwitchAccount, KaroGri) { Oturum.cikis() }
-                }
+                ModulKarti("Profil ve ayarlarım", "Şifre, cihaz, bildirim", Icons.Filled.AccountCircle, KaroGri) { ac("profil") }
+                ModulKarti("Kullanıcı değiştir", "Oturumu kapat", Icons.Filled.SwitchAccount, KaroGri) { Oturum.cikis() }
             }
         }
     }
 }
+
+/** "MÜŞTERİ & KURYE" → "Müşteri & Kurye" */
+private fun guzelAd(s: String): String = s.lowercase(TR).split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(TR) } }
+    .replace("(z)", "(Z)")
 
 private fun selamla(saat: String): String = when (saat.substring(11, 13).toIntOrNull() ?: 12) {
     in 5..11 -> "Günaydın"
@@ -228,55 +373,66 @@ private fun selamla(saat: String): String = when (saat.substring(11, 13).toIntOr
 
 @Composable
 private fun BolumEtiketi(metin: String) {
-    Text(metin, color = Soluk, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, modifier = Modifier.padding(bottom = 12.dp))
+    Text(metin, color = Murekkep, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 12.dp))
 }
 
 @Composable
-private fun DurumKutusu(baslik: String, deger: String, alt: String?, ikon: ImageVector, renk: Color, modifier: Modifier, tikla: () -> Unit) {
-    Row(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(listOf(Color(0xE61A1E25), Color(0xE613161B))))
-            .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(20.dp))
-            .clickable(onClick = tikla).padding(18.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun Metrik(baslik: String, deger: String, alt: String, ikon: ImageVector, renk: Color, modifier: Modifier, tikla: () -> Unit) {
+    Column(
+        modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, Cizgi, RoundedCornerShape(12.dp))
+            .clickable(onClick = tikla).padding(18.dp)
     ) {
-        Box(Modifier.size(52.dp).background(renk.copy(alpha = 0.16f), RoundedCornerShape(14.dp)).border(1.dp, renk.copy(alpha = 0.35f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-            Icon(ikon, null, tint = renk, modifier = Modifier.size(28.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(baslik, color = Soluk, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Box(Modifier.size(32.dp).background(renk.copy(alpha = 0.1f), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                Icon(ikon, null, tint = renk, modifier = Modifier.size(18.dp))
+            }
         }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(baslik, color = Soluk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(deger, color = Murekkep, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (alt != null) Text(alt, color = Soluk, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(deger, color = Murekkep, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, letterSpacing = (-0.3).sp)
+        Text(alt, color = Soluk, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/** Modül kartı: beyaz kart, renkli ikon kutusu, başlık + açıklama; üstüne gelince kenar vurgulanır */
+@Composable
+private fun ModulKarti(ad: String, alt: String?, ikon: ImageVector, renk: Color, sayi: Int = 0, vurgu: Boolean = false, tikla: () -> Unit) {
+    val etkilesim = remember { MutableInteractionSource() }
+    val ustunde by etkilesim.collectIsHoveredAsState()
+    val sekil = RoundedCornerShape(12.dp)
+    Column(
+        Modifier.width(236.dp).height(132.dp).clip(sekil).background(Color.White)
+            .border(if (ustunde) 1.5.dp else 1.dp, if (ustunde) renk.copy(alpha = 0.6f) else Cizgi, sekil)
+            .hoverable(etkilesim).clickable(onClick = tikla).padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(42.dp).background(if (vurgu) renk else renk.copy(alpha = 0.1f), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) { Icon(ikon, null, tint = if (vurgu) Color.White else renk, modifier = Modifier.size(22.dp)) }
+            Spacer(Modifier.weight(1f))
+            if (sayi > 1) Text("$sayi bölüm", fontSize = 11.sp, color = Soluk, fontWeight = FontWeight.Medium)
+            else Icon(Icons.Filled.ChevronRight, null, tint = Color(0xFF9CA3AF), modifier = Modifier.size(18.dp))
+        }
+        Column {
+            Text(ad, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Murekkep, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (alt != null) Text(alt, fontSize = 12.sp, color = Soluk, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
 
-/** Klasör (ör. PERSONEL): içindeki bölümler büyük kare düğmeler halinde */
+/** Klasör (ör. Personel): içindeki bölümler kart olarak */
 @Composable
 fun MasaustuKlasor(grupAd: String, geri: () -> Unit, menuAc: (String?, String, String) -> Unit) {
     val gruplar by MasaustuMenu.gruplar.collectAsState()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(36.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.background(Yuzey, RoundedCornerShape(12.dp)).clickable(onClick = geri).padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Murekkep)
-                Spacer(Modifier.width(8.dp))
-                Text("Geri", fontWeight = FontWeight.Bold, color = Murekkep)
-            }
-            Spacer(Modifier.width(18.dp))
-            Text(KlasorAd[grupAd] ?: grupAd.uppercase(TR), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Murekkep)
-        }
-        Spacer(Modifier.height(28.dp))
-        val grup = gruplar?.firstOrNull { it.optString("ad") == grupAd }
-        if (grup == null) {
-            Yukleniyor()
-        } else {
-            val renk = androidx.compose.ui.graphics.lerp(GrupRenk[grupAd] ?: KaroKoyu, Color.White, 0.35f)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    val grup = gruplar?.firstOrNull { it.optString("ad") == grupAd }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        SayfaBasligi(guzelAd(KlasorAd[grupAd] ?: grupAd), grup?.let { "${ogeler(it).size} bölüm" }, geri)
+        if (grup == null) Yukleniyor() else {
+            val renk = GrupRenk[grupAd] ?: KaroKoyu
+            FlowRow(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 ogeler(grup).forEach { o ->
-                    KareDugme(o.optString("ad").uppercase(TR), Ikonlar[o.optString("anahtar")] ?: Icons.Filled.Widgets, renk) {
+                    ModulKarti(o.optString("ad"), null, Ikonlar[o.optString("anahtar")] ?: Icons.Filled.Widgets, renk) {
                         menuAc(o.yerli(), o.optString("url"), o.optString("ad"))
                     }
                 }
@@ -284,49 +440,3 @@ fun MasaustuKlasor(grupAd: String, geri: () -> Unit, menuAc: (String?, String, S
         }
     }
 }
-
-@Composable
-private fun KareDugme(ad: String, ikon: ImageVector, renk: Color, alt: String? = null, rozet: Int? = null, tikla: () -> Unit) {
-    val sekil = RoundedCornerShape(24.dp)
-    // Turuncu = ana işlem (dolu, parlayan); diğerleri = cam kart + renkli ikon
-    val dolu = renk == KaroTuruncu
-    val etkilesim = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val ustunde by etkilesim.collectIsHoveredAsState()
-    Box(
-        Modifier.size(196.dp)
-            .graphicsLayer { val k = if (ustunde) 1.03f else 1f; scaleX = k; scaleY = k }
-            .shadow(if (dolu) 18.dp else 6.dp, sekil, clip = false, ambientColor = renk, spotColor = if (dolu) renk else Color.Black)
-    ) {
-        Column(
-            Modifier.fillMaxSize().clip(sekil)
-                .background(
-                    if (dolu) Brush.linearGradient(listOf(Color(0xFFFF9A4D), Color(0xFFFF6A1A), Color(0xFFD9480F)))
-                    else Brush.linearGradient(listOf(if (ustunde) Color(0xFF232832) else Color(0xFF1B1F26), Color(0xFF14171C)))
-                )
-                .border(1.dp, if (dolu) Color(0x33FFFFFF) else if (ustunde) renk.copy(alpha = 0.6f) else Color(0x14FFFFFF), sekil)
-                .clickable(interactionSource = etkilesim, indication = androidx.compose.foundation.LocalIndication.current, onClick = tikla)
-                .padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                Modifier.size(84.dp)
-                    .background(if (dolu) Color.White.copy(alpha = 0.18f) else renk.copy(alpha = 0.14f), CircleShape)
-                    .border(1.dp, if (dolu) Color.White.copy(alpha = 0.25f) else renk.copy(alpha = 0.3f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(ikon, null, tint = if (dolu) Color.White else renk, modifier = Modifier.size(46.dp))
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(ad, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 18.sp, maxLines = 2, letterSpacing = 0.4.sp)
-            if (alt != null) Text(alt, color = if (dolu) Color.White.copy(alpha = 0.8f) else Soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-        }
-        if (rozet != null) Box(
-            Modifier.align(Alignment.TopEnd).padding(12.dp).heightIn(min = 30.dp).widthIn(min = 30.dp)
-                .background(Color.White, RoundedCornerShape(15.dp)).padding(horizontal = 8.dp),
-            contentAlignment = Alignment.Center
-        ) { Text(rozet.toString(), color = Color(0xFFD9480F), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp) }
-    }
-}
-
-private fun Color.karart(k: Float) = Color(red * k, green * k, blue * k, alpha)

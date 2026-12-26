@@ -157,7 +157,7 @@ fun SiparislerEkrani(ac: (Int) -> Unit) {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     // Filtre çubuğu
-                    Column(Modifier.fillMaxWidth().background(Color(0x99101318)).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Segment(listOf("bugun" to "Bugün", "dun" to "Dün", "hafta" to "Bu hafta", "ay" to "Bu ay"), aralik) { aralik = it }
                             Cip(aralik == "ozel", if (aralik == "ozel") kisaTarih(ozelTarih) else "Tarih seç") { gunSec() }
@@ -202,7 +202,7 @@ fun SiparislerEkrani(ac: (Int) -> Unit) {
                     }
                 }
                 // Sağ: detay paneli
-                Box(Modifier.width(400.dp).fillMaxHeight().background(Color(0x99101318)).drawBehind {
+                Box(Modifier.width(400.dp).fillMaxHeight().background(Color.White).drawBehind {
                     drawLine(Cizgi, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 1.5f)
                 }) {
                     if (secili == 0) Column(Modifier.fillMaxSize().padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -393,7 +393,7 @@ private fun Segment(secenekler: List<Pair<String, String>>, secili: String, sec:
         secenekler.forEach { (k, ad) ->
             val s = secili == k
             Box(
-                Modifier.clip(RoundedCornerShape(8.dp)).background(if (s) (if (os.telefon) Color.White else Color(0xFF2E333D)) else Color.Transparent).clickable { sec(k) }.padding(horizontal = 12.dp, vertical = 8.dp)
+                Modifier.clip(RoundedCornerShape(8.dp)).background(if (s) (if (os.telefon) Color.White else Color.White) else Color.Transparent).clickable { sec(k) }.padding(horizontal = 12.dp, vertical = 8.dp)
             ) { Text(ad, fontSize = 13.sp, fontWeight = if (s) FontWeight.Bold else FontWeight.Medium, color = if (s) Murekkep else Soluk) }
         }
     }

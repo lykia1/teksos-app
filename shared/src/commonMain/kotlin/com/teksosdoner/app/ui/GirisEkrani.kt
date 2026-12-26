@@ -6,6 +6,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -111,10 +114,12 @@ fun GirisEkrani() {
         }
     }
 
-    Box(if (os.telefon) Modifier.fillMaxSize().background(Koyu) else Modifier.fillMaxSize().masaustuZemin()) {
+    Row(Modifier.fillMaxSize()) {
+    if (!os.telefon) GirisMarkaPaneli(Modifier.weight(0.9f).fillMaxHeight())
+    Box(if (os.telefon) Modifier.fillMaxSize().background(Koyu) else Modifier.weight(1f).fillMaxHeight().background(Color.White)) {
         // Bilgisayarda giriş kutusu ekranın ortasında, dar bir kart olarak durur
         Column((if (os.telefon) Modifier.fillMaxSize() else Modifier.align(Alignment.Center).widthIn(max = 460.dp).padding(24.dp)).imePadding().verticalScroll(rememberScrollState())) {
-            Column(
+            if (os.telefon) Column(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(top = if (os.telefon) 56.dp else 0.dp, bottom = if (os.telefon) 40.dp else 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -128,9 +133,10 @@ fun GirisEkrani() {
                 Text("Yönetim · Kasa · Kurye", color = Color(0xFFD6D3D1), fontSize = 15.sp)
             }
             if (os.telefon) Spacer(Modifier.weight(1f))
-            Surface(color = Yuzey, shape = if (os.telefon) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(28.dp), border = if (os.telefon) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0x1AFFFFFF)), shadowElevation = if (os.telefon) 0.dp else 24.dp, modifier = Modifier.fillMaxWidth()) {
+            Surface(color = Yuzey, shape = if (os.telefon) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(28.dp),  modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(if (bekleme == null) "Giriş yapın" else "Doğrulama kodu", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (bekleme == null) "Giriş yapın" else "Doğrulama kodu", fontSize = if (os.telefon) 22.sp else 26.sp, fontWeight = if (os.telefon) FontWeight.ExtraBold else FontWeight.Bold)
+                    if (!os.telefon) Text("Kasa, yönetim ve raporlara erişmek için hesabınızla giriş yapın.", fontSize = 14.sp, color = Soluk, modifier = Modifier.padding(bottom = 8.dp))
                     val alanRenk = OutlinedTextFieldDefaults.colors(focusedBorderColor = Turuncu, focusedLabelColor = Turuncu, cursorColor = Turuncu)
                     if (bekleme == null) {
                         if (subeler.size > 1) {
@@ -181,5 +187,29 @@ fun GirisEkrani() {
                 }
             }
         }
+    }
+    }
+}
+
+
+/** Bilgisayar giriş ekranının sol yarısı: marka ve özellikler */
+@Composable
+private fun GirisMarkaPaneli(modifier: Modifier) {
+    Column(modifier.background(Color(0xFF111827)).padding(48.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Box(Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).padding(horizontal = 14.dp, vertical = 10.dp)) { os.Logo(Modifier.height(44.dp)) }
+        Column {
+            Text("Teksos Yönetim", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+            Text("Kasa, sipariş, personel ve raporlar tek yerde.", color = Color(0xFF9CA3AF), fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp, bottom = 28.dp))
+            listOf("Masa, paket ve al götür satış", "Online siparişleri tek ekrandan onaylama", "Canlı ciro, kâr ve gün sonu (Z) raporu", "Personel, mesai ve maaş takibi").forEach {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+                    Box(Modifier.size(22.dp).background(Color(0x33EA580C), RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                        Text("✓", color = Color(0xFFFB923C), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(it, color = Color(0xFFE5E7EB), fontSize = 15.sp)
+                }
+            }
+        }
+        Text("© Teksos Döner · Sürüm " + os.surum, color = Color(0xFF6B7280), fontSize = 12.sp)
     }
 }
