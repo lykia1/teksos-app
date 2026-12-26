@@ -116,7 +116,8 @@ fun PanelEkrani(geri: (() -> Unit)?, mesaiAc: () -> Unit, ac: (String) -> Unit =
                                 Text("Konum ve yüz fotoğrafı doğrulanır.", color = Color(0xFFD6D3D1), fontSize = 13.sp)
                             }
                             Spacer(Modifier.height(14.dp))
-                            Button(onClick = mesaiAc, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(14.dp),
+                            if (!os.telefon) Text("Mesai giriş-çıkışı telefondaki Teksos uygulamasından yapılır.", color = Color(0xFFFDBA74), fontSize = 13.sp)
+                            else Button(onClick = mesaiAc, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = if (aktif != null) Kirmizi else Turuncu)) {
                                 Icon(Icons.Filled.QrCodeScanner, null); Spacer(Modifier.width(10.dp))
                                 Text(if (aktif != null) "Mesaiyi bitir (QR)" else "Mesaiye başla (QR)", fontWeight = FontWeight.Bold, fontSize = 16.sp)

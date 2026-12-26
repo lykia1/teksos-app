@@ -67,9 +67,9 @@ fun AnaEkran() {
         if (admin) add(Sekme("patron", "Özet", Icons.Filled.Dashboard))
         if (admin || kasa) add(Sekme("siparisler", "Siparişler", Icons.Filled.ReceiptLong))
         if (admin) add(Sekme("raporlar", "Raporlar", Icons.Filled.Insights))
-        if (kurye) add(Sekme("kurye", "Paketler", Icons.Filled.DeliveryDining))
+        if (kurye && os.telefon) add(Sekme("kurye", "Paketler", Icons.Filled.DeliveryDining))
         if (kasa && !admin) add(Sekme("kasa", "Kasa", Icons.Filled.PointOfSale))
-        if (!admin) add(Sekme("panel", "Panelim", Icons.Filled.Badge))
+        if (!admin && os.telefon) add(Sekme("panel", "Panelim", Icons.Filled.Badge))
         add(Sekme("diger", "Menü", Icons.Filled.Apps))
         add(Sekme("profil", "Profil", Icons.Filled.AccountCircle))
     }

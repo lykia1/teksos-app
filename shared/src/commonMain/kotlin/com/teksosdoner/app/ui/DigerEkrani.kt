@@ -93,6 +93,9 @@ private val GrupRenk = mapOf(
     "Finans & Depo" to Color(0xFF15803D), "Personel" to Color(0xFF0E7490), "Ayarlar" to Color(0xFF57534E)
 )
 
+/** Yalnızca telefonda anlamlı bölümler (QR ile mesai, selfie, kurye konumu) */
+private val TelefonaOzel = setOf("panelim", "kurye")
+
 /** Tüm bölümler: kutucuklar; yerli olanlar uygulamanın kendi ekranında, diğerleri uygulama içinde açılır. */
 @Composable
 fun DigerEkrani(ac: (yerli: String?, url: String, ad: String) -> Unit) {
@@ -109,10 +112,11 @@ fun DigerEkrani(ac: (yerli: String?, url: String, ad: String) -> Unit) {
             g == null && hata != null -> HataKutusu(hata!!) { kapsam.launch { yukle() } }
             g == null -> Yukleniyor()
             else -> LazyColumn(contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxSize()) {
-                items(g) { grup ->
+                items(g.filter { gr -> os.telefon || gr.optJSONArray("ogeler").nesneler().any { it.optString("anahtar") !in TelefonaOzel } }) { grup ->
                     val renk = GrupRenk[grup.optString("ad")] ?: Turuncu
                     BolumBaslik(grup.optString("ad"), Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp))
-                    val ogeler = grup.optJSONArray("ogeler").nesneler()
+                    // Bilgisayarda telefona özgü bölümler (QR mesaili personel paneli, kurye ekranı) gösterilmez
+                    val ogeler = grup.optJSONArray("ogeler").nesneler().filter { os.telefon || it.optString("anahtar") !in TelefonaOzel }
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         ogeler.chunked(3).forEach { satir ->
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
