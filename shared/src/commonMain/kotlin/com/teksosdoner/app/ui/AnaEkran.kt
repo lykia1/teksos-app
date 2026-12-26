@@ -114,7 +114,12 @@ fun AnaEkran() {
     }
     val icerik: @Composable (Modifier) -> Unit = { m ->
         NavHost(nav, startDestination = if (os.telefon) sekmeler.first().rota else "baslangic", modifier = m) {
-            composable("baslangic") { MasaustuAnaSayfa(ac = { r -> menuAc(r, "", "") }) }
+            composable("baslangic") {
+                MasaustuAnaSayfa(ac = { r -> menuAc(r, "", "") }, klasorAc = { nav.navigate("klasor/" + urlKodla(it)) }, menuAc = menuAc)
+            }
+            composable("klasor/{ad}", arguments = listOf(navArgument("ad") { type = NavType.StringType })) {
+                MasaustuKlasor(it.metinArg("ad"), geri = { nav.popBackStack() }, menuAc = menuAc)
+            }
             composable("patron") { PatronEkrani() }
             composable("siparisler") { SiparislerEkrani(ac = { nav.navigate("siparis/$it") }) }
             composable("siparis/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
@@ -181,18 +186,12 @@ fun AnaEkran() {
         }
     }
     if (!os.telefon) {
-        MasaustuDuzen(
-            rota = rota,
-            sekmeler = sekmeler.filter { it.rota != "diger" }.map { Triple(it.rota, it.ad, it.ikon) },
-            sekmeAc = { r ->
-                nav.navigate(r) {
-                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            },
-            menuAc = menuAc,
-        ) { icerik(Modifier.fillMaxSize()) }
+        MasaustuDuzen(rota = rota, anaEkran = {
+            nav.navigate("baslangic") {
+                popUpTo(nav.graph.findStartDestination().id)
+                launchSingleTop = true
+            }
+        }) { icerik(Modifier.fillMaxSize()) }
         return
     }
     Scaffold(
