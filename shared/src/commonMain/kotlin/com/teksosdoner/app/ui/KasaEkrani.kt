@@ -1200,14 +1200,14 @@ private fun UrunGorseli(v: KasaVeri, p: JSONObject?, ad: String, katId: Int, mod
 private fun KategoriKarti(ad: String, adet: Int, ikon: androidx.compose.ui.graphics.vector.ImageVector, renk: Color, secili: Boolean, tikla: () -> Unit) {
     val sekil = RoundedCornerShape(14.dp)
     Column(
-        Modifier.width(122.dp).height(80.dp).clip(sekil).background(if (secili) renk else Color.White)
-            .border(1.dp, if (secili) renk else Cizgi, sekil).clickable(onClick = tikla).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.width(128.dp).height(88.dp).clip(sekil).background(if (secili) renk else Color.White)
+            .border(1.dp, if (secili) renk else Cizgi, sekil).clickable(onClick = tikla).padding(horizontal = 12.dp, vertical = 9.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Icon(ikon, null, tint = if (secili) Color.White else renk, modifier = Modifier.size(22.dp))
         Column {
-            Text(ad, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (secili) Color.White else Murekkep, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("$adet ürün", fontSize = 11.sp, color = if (secili) Color.White.copy(alpha = 0.8f) else Gri400)
+            Text(ad, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = if (secili) Color.White else Murekkep, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("$adet ürün", fontSize = 11.sp, lineHeight = 14.sp, color = if (secili) Color.White.copy(alpha = 0.8f) else Gri400)
         }
     }
 }

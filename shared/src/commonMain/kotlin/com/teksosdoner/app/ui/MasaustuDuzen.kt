@@ -318,7 +318,7 @@ private fun RailOge(ad: String, ikon: ImageVector, secili: Boolean, sayi: Int = 
             Text(ad, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = if (secili) Color.White else Color(0xFFA1A1AA), maxLines = 1)
         }
         if (sayi > 0) Box(
-            Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 8.dp).heightIn(min = 17.dp).widthIn(min = 17.dp)
+            Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 5.dp).heightIn(min = 17.dp).widthIn(min = 17.dp)
                 .background(if (uyari) Color(0xFFEF4444) else if (secili) Color(0xFF18181B) else Color(0xFF52525B), RoundedCornerShape(9.dp)).padding(horizontal = 4.dp),
             contentAlignment = Alignment.Center
         ) { Text(sayi.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
