@@ -255,7 +255,7 @@ private fun BuyukDugme(metin: String, renk: Color, tikla: () -> Unit) {
 @Composable
 private fun OzetKutu(etiket: String, deger: String, modifier: Modifier, renk: Color = Murekkep) {
     Column(
-        modifier.background(Color.White, RoundedCornerShape(14.dp)).padding(vertical = 12.dp, horizontal = 6.dp),
+        modifier.background(Yuzey, RoundedCornerShape(14.dp)).padding(vertical = 12.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(deger, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = renk, maxLines = 1)
@@ -279,14 +279,14 @@ private fun PaketKart(p: JSONObject, benim: Boolean, islemde: Boolean, teslim: (
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (p.optString("kanal").isNotEmpty()) Rozet(p.optString("kanal"), Color(0xFF9A3412), TuruncuAcik)
-            Rozet(p.optString("no"), Soluk, Color(0xFFF5F5F4))
-            Rozet("$dk dk", if (dk > 40) Kirmizi else Soluk, if (dk > 40) KirmiziAcik else Color(0xFFF5F5F4))
+            if (p.optString("kanal").isNotEmpty()) Rozet(p.optString("kanal"), TuruncuKoyu, TuruncuAcik)
+            Rozet(p.optString("no"), Soluk, Yuzey2)
+            Rozet("$dk dk", if (dk > 40) Kirmizi else Soluk, if (dk > 40) KirmiziAcik else Yuzey2)
             if (p.optBoolean("odendi")) Rozet("Ödenmiş", Yesil, YesilAcik) else Rozet("Kapıda tahsil", Sari, SariAcik)
         }
         if (p.optString("not").isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text("Not: " + p.optString("not"), fontSize = 14.sp, modifier = Modifier.fillMaxWidth().background(Color(0xFFFFFBEB), RoundedCornerShape(10.dp)).padding(10.dp))
+            Text("Not: " + p.optString("not"), fontSize = 14.sp, modifier = Modifier.fillMaxWidth().background(SariAcik, RoundedCornerShape(10.dp)).padding(10.dp))
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -123,7 +123,7 @@ fun DigerEkrani(ac: (yerli: String?, url: String, ad: String) -> Unit) {
                                 satir.forEach { o ->
                                     Column(
                                         Modifier.weight(1f).height(104.dp)
-                                            .background(Color.White, RoundedCornerShape(18.dp))
+                                            .background(Yuzey, RoundedCornerShape(18.dp))
                                             .clickable {
                                                 val yerli = if (o.isNull("yerli")) null else o.optString("yerli").ifEmpty { null }
                                                 ac(yerli, o.optString("url"), o.optString("ad"))

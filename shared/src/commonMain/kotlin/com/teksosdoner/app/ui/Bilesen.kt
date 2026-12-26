@@ -42,7 +42,7 @@ fun KpiKutu(
 ) {
     Column(
         modifier
-            .background(if (koyu) Koyu else Color.White, RoundedCornerShape(18.dp))
+            .background(if (koyu) Koyu else Yuzey, RoundedCornerShape(18.dp))
             .padding(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

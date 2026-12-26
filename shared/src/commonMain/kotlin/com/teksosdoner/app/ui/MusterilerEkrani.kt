@@ -163,7 +163,7 @@ fun PersonellerEkrani(geri: (() -> Unit)?) {
                                     Box(Modifier.size(44.dp).background(TuruncuAcik, CircleShape), contentAlignment = Alignment.Center) {
                                         Text(p.optString("ad").take(1), color = Turuncu, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                                     }
-                                    if (p.optBoolean("mesaide")) Box(Modifier.size(13.dp).align(Alignment.BottomEnd).background(Color.White, CircleShape).padding(2.dp).background(Yesil, CircleShape))
+                                    if (p.optBoolean("mesaide")) Box(Modifier.size(13.dp).align(Alignment.BottomEnd).background(Yuzey, CircleShape).padding(2.dp).background(Yesil, CircleShape))
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {

@@ -98,7 +98,7 @@ fun VardiyaEkrani(geri: (() -> Unit)?) {
                     gunler.forEachIndexed { i, g ->
                         val x = pg?.optJSONObject(i)
                         val izin = x?.optBoolean("izin") == true
-                        val zemin = when { x == null -> Color(0xFFF5F5F4); izin -> SariAcik; else -> YesilAcik }
+                        val zemin = when { x == null -> Yuzey2; izin -> SariAcik; else -> YesilAcik }
                         Column(
                             Modifier.weight(1f).background(zemin, RoundedCornerShape(10.dp)).clickable {
                                 if (x != null) k.ac {

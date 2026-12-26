@@ -114,7 +114,7 @@ fun Kart(
     onClick: (() -> Unit)? = null,
     icerik: @Composable ColumnScope.() -> Unit,
 ) {
-    val renk = CardDefaults.cardColors(containerColor = if (koyu) Koyu else Color.White, contentColor = if (koyu) Color.White else Murekkep)
+    val renk = CardDefaults.cardColors(containerColor = if (koyu) Koyu else Yuzey, contentColor = if (koyu) Color.White else Murekkep)
     val kenar = if (koyu) null else BorderStroke(1.dp, Cizgi)
     val sekil = RoundedCornerShape(18.dp)
     if (onClick != null) {
@@ -149,7 +149,7 @@ fun HataKutusu(mesaj: String, tekrar: () -> Unit) {
 @Composable
 fun BosKutu(metin: String) {
     Box(
-        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).padding(vertical = 22.dp, horizontal = 16.dp),
+        Modifier.fillMaxWidth().background(Yuzey, RoundedCornerShape(14.dp)).padding(vertical = 22.dp, horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) { Text(metin, color = Soluk, textAlign = TextAlign.Center) }
 }
@@ -241,7 +241,7 @@ fun DagilimListe(satirlar: List<Triple<String, Double, String?>>) {
                 Text(tl(t), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             }
             Spacer(Modifier.height(4.dp))
-            Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFFF1EDE7), RoundedCornerShape(3.dp))) {
+            Box(Modifier.fillMaxWidth().height(5.dp).background(Yuzey2, RoundedCornerShape(3.dp))) {
                 Box(Modifier.fillMaxWidth((t / toplam).toFloat().coerceIn(0.02f, 1f)).height(5.dp).background(Turuncu.copy(alpha = 0.75f), RoundedCornerShape(3.dp)))
             }
         }
@@ -262,9 +262,9 @@ private fun MasaustuBaslik(
     val ben by Oturum.ben.collectAsState()
     var saat by remember { mutableStateOf(yerelZaman()) }
     LaunchedEffect(Unit) { while (true) { saat = yerelZaman(); kotlinx.coroutines.delay(20_000) } }
-    Column(Modifier.fillMaxSize().background(Zemin)) {
+    Column(Modifier.fillMaxSize().masaustuZemin()) {
         Row(
-            Modifier.fillMaxWidth().height(76.dp).background(Color.White).drawBehind {
+            Modifier.fillMaxWidth().height(76.dp).background(Color(0xCC0E1015)).drawBehind {
                 drawLine(Cizgi, androidx.compose.ui.geometry.Offset(0f, size.height - 1), androidx.compose.ui.geometry.Offset(size.width, size.height - 1), 1.5f)
             }.padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically

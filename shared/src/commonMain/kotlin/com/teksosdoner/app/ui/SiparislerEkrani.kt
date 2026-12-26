@@ -92,7 +92,7 @@ fun DurumRozet(durum: String) {
         "paid" -> Rozet("Ödendi", Yesil, YesilAcik)
         "open" -> Rozet("Açık", Sari, SariAcik)
         "cancelled" -> Rozet("İptal", Kirmizi, KirmiziAcik)
-        else -> Rozet(durum, Soluk, Color(0xFFF5F5F4))
+        else -> Rozet(durum, Soluk, Yuzey2)
     }
 }
 
@@ -102,7 +102,7 @@ private fun Cip(secili: Boolean, metin: String, tikla: () -> Unit) {
         selected = secili, onClick = tikla, label = { Text(metin, fontWeight = FontWeight.SemiBold) },
         shape = RoundedCornerShape(999.dp),
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Koyu, selectedLabelColor = Color.White, containerColor = Color.White, labelColor = Murekkep
+            selectedContainerColor = Koyu, selectedLabelColor = Color.White, containerColor = Yuzey, labelColor = Murekkep
         )
     )
 }
@@ -157,7 +157,7 @@ fun SiparislerEkrani(ac: (Int) -> Unit) {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     // Filtre çubuğu
-                    Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.fillMaxWidth().background(Color(0x99101318)).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Segment(listOf("bugun" to "Bugün", "dun" to "Dün", "hafta" to "Bu hafta", "ay" to "Bu ay"), aralik) { aralik = it }
                             Cip(aralik == "ozel", if (aralik == "ozel") kisaTarih(ozelTarih) else "Tarih seç") { gunSec() }
@@ -167,7 +167,7 @@ fun SiparislerEkrani(ac: (Int) -> Unit) {
                                 leadingIcon = { Icon(Icons.Filled.Search, null) },
                                 trailingIcon = { if (ara.isNotEmpty()) IconButton(onClick = { ara = "" }) { Icon(Icons.Filled.Clear, "Temizle") } },
                                 shape = RoundedCornerShape(12.dp),
-                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Turuncu, unfocusedContainerColor = Color.White, focusedContainerColor = Color.White),
+                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Turuncu, unfocusedContainerColor = Yuzey, focusedContainerColor = Yuzey),
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -186,7 +186,7 @@ fun SiparislerEkrani(ac: (Int) -> Unit) {
                         }
                     }
                     // Tablo
-                    Column(Modifier.weight(1f).fillMaxWidth().padding(20.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, Cizgi, RoundedCornerShape(16.dp))) {
+                    Column(Modifier.weight(1f).fillMaxWidth().padding(20.dp).clip(RoundedCornerShape(16.dp)).background(Yuzey).border(1.dp, Cizgi, RoundedCornerShape(16.dp))) {
                         TabloBaslik()
                         when {
                             yukleniyor && liste.isEmpty() -> Yukleniyor()
@@ -202,7 +202,7 @@ fun SiparislerEkrani(ac: (Int) -> Unit) {
                     }
                 }
                 // Sağ: detay paneli
-                Box(Modifier.width(400.dp).fillMaxHeight().background(Zemin).drawBehind {
+                Box(Modifier.width(400.dp).fillMaxHeight().background(Color(0x99101318)).drawBehind {
                     drawLine(Cizgi, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 1.5f)
                 }) {
                     if (secili == 0) Column(Modifier.fillMaxSize().padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -241,7 +241,7 @@ fun SiparislerEkrani(ac: (Int) -> Unit) {
                             trailingIcon = { if (ara.isNotEmpty()) IconButton(onClick = { ara = "" }) { Icon(Icons.Filled.Clear, "Temizle") } },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             shape = RoundedCornerShape(14.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Turuncu, unfocusedContainerColor = Color.White, focusedContainerColor = Color.White),
+                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Turuncu, unfocusedContainerColor = Yuzey, focusedContainerColor = Yuzey),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)
                         )
                     }
@@ -389,11 +389,11 @@ private fun SiparisDetayListe(o: JSONObject) {
 
 @Composable
 private fun Segment(secenekler: List<Pair<String, String>>, secili: String, sec: (String) -> Unit) {
-    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFFF1EDE7)).padding(3.dp)) {
+    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Yuzey2).padding(3.dp)) {
         secenekler.forEach { (k, ad) ->
             val s = secili == k
             Box(
-                Modifier.clip(RoundedCornerShape(8.dp)).background(if (s) Color.White else Color.Transparent).clickable { sec(k) }.padding(horizontal = 12.dp, vertical = 8.dp)
+                Modifier.clip(RoundedCornerShape(8.dp)).background(if (s) (if (os.telefon) Color.White else Color(0xFF2E333D)) else Color.Transparent).clickable { sec(k) }.padding(horizontal = 12.dp, vertical = 8.dp)
             ) { Text(ad, fontSize = 13.sp, fontWeight = if (s) FontWeight.Bold else FontWeight.Medium, color = if (s) Murekkep else Soluk) }
         }
     }
@@ -401,7 +401,7 @@ private fun Segment(secenekler: List<Pair<String, String>>, secili: String, sec:
 
 @Composable
 private fun OzetKutu(baslik: String, deger: String, modifier: Modifier, vurgu: Boolean = false) {
-    Column(modifier.clip(RoundedCornerShape(14.dp)).background(if (vurgu) Koyu else Color.White).border(1.dp, if (vurgu) Koyu else Cizgi, RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 14.dp)) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(if (vurgu) Koyu else Yuzey).border(1.dp, if (vurgu) Koyu else Cizgi, RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 14.dp)) {
         Text(baslik, color = if (vurgu) Color(0xFFD6D3D1) else Soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Text(deger, color = if (vurgu) Color.White else Murekkep, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
     }
@@ -419,7 +419,7 @@ private fun B(t: String, m: Modifier, son: Boolean = false) =
 
 @Composable
 private fun TabloBaslik() {
-    Row(Modifier.fillMaxWidth().background(Color(0xFFFAF8F5)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(Yuzey2).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         B("TÜR", Modifier.width(SutunTur)); B("SİPARİŞ NO", Modifier.width(SutunNo)); B("SAAT", Modifier.width(SutunSaat))
         B("MASA / MÜŞTERİ", Modifier.weight(1f)); B("ÖDEME", Modifier.weight(0.8f))
         B("TUTAR", Modifier.width(SutunTutar), son = true); Spacer(Modifier.width(16.dp)); B("DURUM", Modifier.width(SutunDurum))
@@ -432,7 +432,7 @@ private fun TabloSatir(o: JSONObject, secili: Boolean, tikla: () -> Unit) {
     val iptal = o.optString("durum") == "cancelled"
     val renk = when (o.optString("tip")) { "table" -> Mavi; "delivery" -> Yesil; else -> Turuncu }
     Row(
-        Modifier.fillMaxWidth().background(if (secili) TuruncuAcik else Color.White).clickable(onClick = tikla).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().background(if (secili) TuruncuAcik else Yuzey).clickable(onClick = tikla).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(Modifier.width(SutunTur), verticalAlignment = Alignment.CenterVertically) {
@@ -453,7 +453,7 @@ private fun TabloSatir(o: JSONObject, secili: Boolean, tikla: () -> Unit) {
         Spacer(Modifier.width(16.dp))
         Box(Modifier.width(SutunDurum)) { DurumRozet(o.optString("durum")) }
     }
-    HorizontalDivider(color = Color(0xFFF1EDE7))
+    HorizontalDivider(color = Yuzey2)
 }
 
 @Composable
@@ -467,7 +467,7 @@ private fun SiparisDetayPaneli(id: Int, ac: (Int) -> Unit) {
     LaunchedEffect(id) { yukle() }
     val o = s
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(Yuzey).padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(o?.optString("no") ?: "Sipariş", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                 if (o != null) Text(tipAdi(o.optString("tip")) + " · " + durumAdi(o.optString("durum")), color = Soluk, fontSize = 12.sp)

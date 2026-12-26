@@ -133,7 +133,7 @@ fun PanelEkrani(geri: (() -> Unit)?, mesaiAc: () -> Unit, ac: (String) -> Unit =
                                     val bos = g.optString("tip").isEmpty()
                                     Column(
                                         Modifier.weight(1f).background(
-                                            when { g.optBoolean("bugun") -> TuruncuAcik; izinli -> MaviAcik; else -> Color(0xFFF5F5F4) }, RoundedCornerShape(10.dp)
+                                            when { g.optBoolean("bugun") -> TuruncuAcik; izinli -> MaviAcik; else -> Yuzey2 }, RoundedCornerShape(10.dp)
                                         ).padding(vertical = 8.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {

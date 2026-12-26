@@ -124,7 +124,7 @@ private fun SubeCip(secili: Boolean, ad: String, tikla: () -> Unit) {
         leadingIcon = { Icon(Icons.Filled.Storefront, null, Modifier.size(18.dp)) },
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = Koyu, selectedLabelColor = Color.White, selectedLeadingIconColor = Color(0xFFFDBA74),
-            containerColor = Color.White, labelColor = Murekkep, iconColor = Soluk
+            containerColor = Yuzey, labelColor = Murekkep, iconColor = Soluk
         )
     )
 }
@@ -225,7 +225,7 @@ private fun LazyListScope.subeDetay(s: JSONObject) {
     }
     item {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Rozet(if (s.optBoolean("kasa_acik")) "● Kasa açık" else "○ Kasa kapalı", if (s.optBoolean("kasa_acik")) Yesil else Soluk, if (s.optBoolean("kasa_acik")) YesilAcik else Color(0xFFF5F5F4))
+            Rozet(if (s.optBoolean("kasa_acik")) "● Kasa açık" else "○ Kasa kapalı", if (s.optBoolean("kasa_acik")) Yesil else Soluk, if (s.optBoolean("kasa_acik")) YesilAcik else Yuzey2)
             val yp = s.optJSONObject("yp_acik")
             if (yp != null && yp.optInt("adet") > 0) Rozet("YemekPOS'ta açık ${yp.optInt("adet")} · ${tl(yp.optDouble("tutar"))}", Sari, SariAcik)
             val ypd = s.optJSONObject("yp_durum")
@@ -252,7 +252,7 @@ private fun LazyListScope.subeDetay(s: JSONObject) {
             val hedefAy = s.optDouble("hedef_ay")
             if (hedefAy > 0) {
                 BilgiSatir("Aylık hedef", tl(hedefAy))
-                LinearProgressIndicator(progress = { (s.optDouble("ay") / hedefAy).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp).padding(top = 2.dp), color = Mavi, trackColor = Color(0xFFF1EDE7))
+                LinearProgressIndicator(progress = { (s.optDouble("ay") / hedefAy).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp).padding(top = 2.dp), color = Mavi, trackColor = Yuzey2)
             }
         }
     }
@@ -306,7 +306,7 @@ private fun LazyListScope.subeDetay(s: JSONObject) {
             if (mesaide.isEmpty()) Text("Henüz kimse giriş yapmadı.", color = Soluk, fontSize = 14.sp)
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 mesaide.forEach { m ->
-                    Row(Modifier.background(Color(0xFFF5F5F4), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.background(Yuzey2, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(22.dp).background(Yesil, CircleShape), contentAlignment = Alignment.Center) {
                             Text(m.optString("ad").take(1), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }

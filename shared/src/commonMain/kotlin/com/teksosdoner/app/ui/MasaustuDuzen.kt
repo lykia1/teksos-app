@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
@@ -79,8 +81,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 private val SeritZemin = Color(0xFF151210)
 private val KaroTuruncu = Color(0xFFE8590C)
-private val KaroKoyu = Color(0xFF1C1917)
-private val KaroGri = Color(0xFF57534E)
+private val KaroKoyu = Color(0xFFFF8A3D)
+private val KaroGri = Color(0xFF94A3B8)
 
 /** Sunucudaki menü (yetkiye göre süzülmüş); ana ekran ve klasörler ortak kullanır */
 private object MasaustuMenu {
@@ -119,7 +121,7 @@ private fun JSONObject.yerli(): String? = if (isNull("yerli")) null else optStri
 fun MasaustuDuzen(rota: String?, anaEkran: () -> Unit, icerik: @Composable () -> Unit) {
     val ben by Oturum.ben.collectAsState()
     LaunchedEffect(ben?.optString("sube")) { MasaustuMenu.yukle() }
-    Column(Modifier.fillMaxSize().background(Zemin)) {
+    Column(Modifier.fillMaxSize().masaustuZemin()) {
         Box(Modifier.weight(1f).fillMaxWidth()) { icerik() }
     }
 }
@@ -150,11 +152,11 @@ fun MasaustuAnaSayfa(ac: (String) -> Unit, klasorAc: (String) -> Unit, menuAc: (
     LaunchedEffect(Unit) { while (true) { saat = yerelZaman(); kotlinx.coroutines.delay(20_000) } }
     LaunchedEffect(ben?.optString("sube")) { while (true) { durum = anaDurumYukle(); kotlinx.coroutines.delay(60_000) } }
 
-    Column(Modifier.fillMaxSize().background(Zemin).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         // Karşılama bandı
-        Box(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF14110F), Color(0xFF2A211B), Color(0xFF3B2515))))) {
+        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0x66000000), Color.Transparent)))) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 26.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.background(Color.White, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) { os.Logo(Modifier.height(52.dp)) }
+                Box(Modifier.background(Yuzey, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) { os.Logo(Modifier.height(52.dp)) }
                 Spacer(Modifier.width(22.dp))
                 Column(Modifier.weight(1f)) {
                     Text(selamla(saat) + ", " + ben?.optString("ad").orEmpty().substringBefore(' '), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
@@ -232,11 +234,12 @@ private fun BolumEtiketi(metin: String) {
 @Composable
 private fun DurumKutusu(baslik: String, deger: String, alt: String?, ikon: ImageVector, renk: Color, modifier: Modifier, tikla: () -> Unit) {
     Row(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(Color.White).border(1.dp, Cizgi, RoundedCornerShape(18.dp))
+        modifier.fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(listOf(Color(0xE61A1E25), Color(0xE613161B))))
+            .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(20.dp))
             .clickable(onClick = tikla).padding(18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(52.dp).background(renk.copy(alpha = 0.12f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp).background(renk.copy(alpha = 0.16f), RoundedCornerShape(14.dp)).border(1.dp, renk.copy(alpha = 0.35f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
             Icon(ikon, null, tint = renk, modifier = Modifier.size(28.dp))
         }
         Spacer(Modifier.width(14.dp))
@@ -252,10 +255,10 @@ private fun DurumKutusu(baslik: String, deger: String, alt: String?, ikon: Image
 @Composable
 fun MasaustuKlasor(grupAd: String, geri: () -> Unit, menuAc: (String?, String, String) -> Unit) {
     val gruplar by MasaustuMenu.gruplar.collectAsState()
-    Column(Modifier.fillMaxSize().background(Zemin).verticalScroll(rememberScrollState()).padding(32.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(36.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
-                Modifier.background(Color.White, RoundedCornerShape(12.dp)).clickable(onClick = geri).padding(horizontal = 14.dp, vertical = 10.dp),
+                Modifier.background(Yuzey, RoundedCornerShape(12.dp)).clickable(onClick = geri).padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Murekkep)
@@ -270,7 +273,7 @@ fun MasaustuKlasor(grupAd: String, geri: () -> Unit, menuAc: (String?, String, S
         if (grup == null) {
             Yukleniyor()
         } else {
-            val renk = GrupRenk[grupAd] ?: KaroKoyu
+            val renk = androidx.compose.ui.graphics.lerp(GrupRenk[grupAd] ?: KaroKoyu, Color.White, 0.35f)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 ogeler(grup).forEach { o ->
                     KareDugme(o.optString("ad").uppercase(TR), Ikonlar[o.optString("anahtar")] ?: Icons.Filled.Widgets, renk) {
@@ -284,28 +287,45 @@ fun MasaustuKlasor(grupAd: String, geri: () -> Unit, menuAc: (String?, String, S
 
 @Composable
 private fun KareDugme(ad: String, ikon: ImageVector, renk: Color, alt: String? = null, rozet: Int? = null, tikla: () -> Unit) {
-    val sekil = RoundedCornerShape(22.dp)
-    Box(Modifier.size(196.dp).shadow(8.dp, sekil, clip = false, ambientColor = renk, spotColor = renk)) {
+    val sekil = RoundedCornerShape(24.dp)
+    // Turuncu = ana işlem (dolu, parlayan); diğerleri = cam kart + renkli ikon
+    val dolu = renk == KaroTuruncu
+    val etkilesim = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val ustunde by etkilesim.collectIsHoveredAsState()
+    Box(
+        Modifier.size(196.dp)
+            .graphicsLayer { val k = if (ustunde) 1.03f else 1f; scaleX = k; scaleY = k }
+            .shadow(if (dolu) 18.dp else 6.dp, sekil, clip = false, ambientColor = renk, spotColor = if (dolu) renk else Color.Black)
+    ) {
         Column(
             Modifier.fillMaxSize().clip(sekil)
-                .background(Brush.linearGradient(listOf(renk, renk.karart(0.78f))))
-                .clickable(onClick = tikla)
+                .background(
+                    if (dolu) Brush.linearGradient(listOf(Color(0xFFFF9A4D), Color(0xFFFF6A1A), Color(0xFFD9480F)))
+                    else Brush.linearGradient(listOf(if (ustunde) Color(0xFF232832) else Color(0xFF1B1F26), Color(0xFF14171C)))
+                )
+                .border(1.dp, if (dolu) Color(0x33FFFFFF) else if (ustunde) renk.copy(alpha = 0.6f) else Color(0x14FFFFFF), sekil)
+                .clickable(interactionSource = etkilesim, indication = androidx.compose.foundation.LocalIndication.current, onClick = tikla)
                 .padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(Modifier.size(88.dp).background(Color.White.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) {
-                Icon(ikon, null, tint = Color.White, modifier = Modifier.size(52.dp))
+            Box(
+                Modifier.size(84.dp)
+                    .background(if (dolu) Color.White.copy(alpha = 0.18f) else renk.copy(alpha = 0.14f), CircleShape)
+                    .border(1.dp, if (dolu) Color.White.copy(alpha = 0.25f) else renk.copy(alpha = 0.3f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(ikon, null, tint = if (dolu) Color.White else renk, modifier = Modifier.size(46.dp))
             }
-            Spacer(Modifier.height(14.dp))
-            Text(ad, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, textAlign = TextAlign.Center, lineHeight = 19.sp, maxLines = 2, letterSpacing = 0.3.sp)
-            if (alt != null) Text(alt, color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+            Spacer(Modifier.height(16.dp))
+            Text(ad, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 18.sp, maxLines = 2, letterSpacing = 0.4.sp)
+            if (alt != null) Text(alt, color = if (dolu) Color.White.copy(alpha = 0.8f) else Soluk, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         }
         if (rozet != null) Box(
             Modifier.align(Alignment.TopEnd).padding(12.dp).heightIn(min = 30.dp).widthIn(min = 30.dp)
                 .background(Color.White, RoundedCornerShape(15.dp)).padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center
-        ) { Text(rozet.toString(), color = renk.karart(0.8f), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp) }
+        ) { Text(rozet.toString(), color = Color(0xFFD9480F), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp) }
     }
 }
 

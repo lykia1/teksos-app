@@ -124,7 +124,7 @@ fun CubukGrafik(
                 val x = i * aralik + (aralik - gen) / 2f
                 karsi?.getOrNull(i)?.let { k ->
                     val kh = (k / enBuyuk * size.height).toFloat()
-                    if (kh > 0f) drawRoundRect(Color(0xFFE7E5E4), Offset(x, size.height - kh), Size(gen, kh), CornerRadius(6f, 6f))
+                    if (kh > 0f) drawRoundRect(Yuzey2, Offset(x, size.height - kh), Size(gen, kh), CornerRadius(6f, 6f))
                 }
                 val bh = (v / enBuyuk * size.height).toFloat().let { if (v > 0) it.coerceAtLeast(4f) else 0f }
                 val ic = if (karsi != null) gen * 0.2f else 0f
@@ -197,7 +197,7 @@ fun KarSelalesi(satirlar: List<Triple<String, Double, Boolean>>, taban: Double) 
                     Text2((if (eksi) "−" else "") + tl(kotuMutlak(deger)), if (toplamSatiri) renk else Murekkep, 14.sp, kalin = true)
                 }
                 Spacer(Modifier.height(4.dp))
-                Box(Modifier.fillMaxWidth().height(if (toplamSatiri) 10.dp else 7.dp).background(Color(0xFFF1EDE7), RoundedCornerShape(5.dp))) {
+                Box(Modifier.fillMaxWidth().height(if (toplamSatiri) 10.dp else 7.dp).background(Yuzey2, RoundedCornerShape(5.dp))) {
                     Box(Modifier.fillMaxWidth((kotuMutlak(deger) / t).toFloat().coerceIn(0.01f, 1f)).height(if (toplamSatiri) 10.dp else 7.dp).background(renk, RoundedCornerShape(5.dp)))
                 }
             }
@@ -212,7 +212,7 @@ private fun kotuMutlak(d: Double) = if (d < 0) -d else d
 fun SiraSatir(sira: Int, ad: String, alt: String?, deger: String, pay: Float, sagAlt: String? = null, rozetRenk: Color = Turuncu) {
     Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(26.dp).background(if (sira <= 3) rozetRenk else Color(0xFFF1EDE7), CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(26.dp).background(if (sira <= 3) rozetRenk else Yuzey2, CircleShape), contentAlignment = Alignment.Center) {
                 Text2(sira.toString(), if (sira <= 3) Color.White else Soluk, 12.sp, kalin = true)
             }
             Spacer(Modifier.width(10.dp))
@@ -226,7 +226,7 @@ fun SiraSatir(sira: Int, ad: String, alt: String?, deger: String, pay: Float, sa
             }
         }
         Spacer(Modifier.height(6.dp))
-        Box(Modifier.padding(start = 36.dp).fillMaxWidth().height(4.dp).background(Color(0xFFF1EDE7), RoundedCornerShape(2.dp))) {
+        Box(Modifier.padding(start = 36.dp).fillMaxWidth().height(4.dp).background(Yuzey2, RoundedCornerShape(2.dp))) {
             Box(Modifier.fillMaxWidth(pay.coerceIn(0.01f, 1f)).height(4.dp).background(rozetRenk.copy(alpha = .7f), RoundedCornerShape(2.dp)))
         }
     }

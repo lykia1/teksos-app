@@ -230,7 +230,7 @@ fun KasaEkrani(geri: (() -> Unit)?, siparisAc: (Int) -> Unit) {
                 KasaAcilis(kasaDurum!!) { tutar -> islem { Api.kasa("cash_open", JSONObject().put("amount", tutar)); "Kasa açıldı." } }
             else -> Column(Modifier.fillMaxSize()) {
                 if (!os.telefon) MasaustuKasaSekmeleri(sekme, ad.adet, gelen.size, durum) { sekme = it }
-                else ScrollableTabRow(selectedTabIndex = sekme, edgePadding = 8.dp, containerColor = Color.White, contentColor = Turuncu) {
+                else ScrollableTabRow(selectedTabIndex = sekme, edgePadding = 8.dp, containerColor = Yuzey, contentColor = Turuncu) {
                     listOf("Satış" + if (ad.adet > 0) " (${ad.adet})" else "", "Masalar", "Paket · Al götür", "Gelen" + if (gelen.isNotEmpty()) " (${gelen.size})" else "", "Bugün").forEachIndexed { i, t ->
                         Tab(selected = sekme == i, onClick = { sekme = i }, text = { Text(t, fontWeight = if (sekme == i) FontWeight.Bold else FontWeight.Normal, maxLines = 1) })
                     }
@@ -383,7 +383,7 @@ private fun SatisGorunumu(
                         val renk = renkCoz(v.katRenk[p.optInt("category_id")], Turuncu)
                         val sepette = ad.kalemler.filter { it.urunId == p.optInt("id") }.sumOf { it.adet }
                         Box(
-                            Modifier.height(if (genis) 96.dp else 88.dp).background(if (yok) Color(0xFFF5F5F4) else Color.White, RoundedCornerShape(14.dp))
+                            Modifier.height(if (genis) 96.dp else 88.dp).background(if (yok) Yuzey2 else Yuzey, RoundedCornerShape(14.dp))
                                 .border(if (sepette > 0) 2.dp else 1.dp, if (sepette > 0) Turuncu else Cizgi, RoundedCornerShape(14.dp))
                                 .combinedClickable(onClick = { if (!yok) ekle(p) }, onLongClick = { tukendiDegis(p) })
                         ) {
@@ -399,7 +399,7 @@ private fun SatisGorunumu(
                     }
                 }
             }
-            if (genis) Box(Modifier.width(370.dp).fillMaxHeight().background(Color.White)) {
+            if (genis) Box(Modifier.width(370.dp).fillMaxHeight().background(Yuzey)) {
                 SepetPaneli(v, ad, ac, kapat, kaydet, odeme, iptal, masaTasi, yazdir, mutfak)
             }
         }
@@ -412,7 +412,7 @@ private fun SatisGorunumu(
                 Text("${ad.adet} ürün", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text(tl(ad.ara), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
             }
-            if (sepetAcik) ModalBottomSheet(onDismissRequest = { sepetAcik = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Color.White) {
+            if (sepetAcik) ModalBottomSheet(onDismissRequest = { sepetAcik = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Yuzey) {
                 Box(Modifier.fillMaxHeight(0.92f)) {
                     SepetPaneli(v, ad, ac, kapat, kaydet = { sepetAcik = false; kaydet() }, odeme = { sepetAcik = false; odeme() }, iptal = { sepetAcik = false; iptal() },
                         masaTasi = { sepetAcik = false; masaTasi() }, yazdir = yazdir, mutfak = mutfak)
@@ -501,7 +501,7 @@ private fun SepetPaneli(
                 }
             }
             items(ad.kalemler, key = { it.anahtar }) { k ->
-                Row(Modifier.fillMaxWidth().background(Zemin, RoundedCornerShape(12.dp)).clickable {
+                Row(Modifier.fillMaxWidth().background(if (os.telefon) Zemin else Yuzey2, RoundedCornerShape(12.dp)).clickable {
                     val p = v.urun[k.urunId]
                     if (p != null && ((p.optJSONArray("groups")?.length() ?: 0) > 0 || (p.optJSONArray("ingredients")?.length() ?: 0) > 0))
                         ac { SecenekPenceresi(v, p, ad.tip, k, kapat) { yeni -> val i = ad.kalemler.indexOfFirst { it.anahtar == k.anahtar }; if (i >= 0) ad.kalemler[i] = yeni.copy(anahtar = k.anahtar); kapat() } }
@@ -527,7 +527,7 @@ private fun SepetPaneli(
             }
         }
         if (!os.telefon) { MasaustuSepetAlti(ad, kaydet, odeme, iptal, mutfak); return@Column }
-        Column(Modifier.fillMaxWidth().background(Color.White).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().background(Yuzey).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Toplam", color = Soluk, modifier = Modifier.weight(1f))
                 Text(tl(ad.ara), fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
@@ -807,7 +807,7 @@ private fun MasalarGorunumu(durum: JSONObject, sec: (JSONObject) -> Unit) {
                         l.forEach { t ->
                             val dolu = t.optInt("order_id") > 0
                             Column(
-                                Modifier.weight(1f).height(if (os.telefon) 86.dp else 124.dp).background(if (dolu) TuruncuAcik else Color.White, RoundedCornerShape(14.dp))
+                                Modifier.weight(1f).height(if (os.telefon) 86.dp else 124.dp).background(if (dolu) TuruncuAcik else Yuzey, RoundedCornerShape(14.dp))
                                     .border(if (dolu) 2.dp else 1.dp, if (dolu) Turuncu else Cizgi, RoundedCornerShape(14.dp)).clickable { sec(t) }.padding(10.dp),
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -921,7 +921,7 @@ private fun BugunGorunumu(ac: (Int) -> Unit, yazdir: (Int) -> Unit) {
         }
         items(v.optJSONArray("orders").nesneler(), key = { it.optInt("id") }) { o ->
             val iptal = o.optString("status") == "cancelled"
-            Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).clickable { ac(o.optInt("id")) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().background(Yuzey, RoundedCornerShape(12.dp)).clickable { ac(o.optInt("id")) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("#" + o.optString("order_no") + " · " + (TipAd[o.optString("type")] ?: "") + (o.optString("table_name").takeIf { it.isNotEmpty() && it != "null" }?.let { " $it" } ?: ""),
                         fontWeight = FontWeight.Bold, color = if (iptal) Soluk else Murekkep)
@@ -1010,8 +1010,8 @@ private fun KasaKapatPenceresi(s: JSONObject, kapat: () -> Unit, kaydet: (JSONOb
 
 /* ============================== BİLGİSAYAR (geniş ekran kasa) ============================== */
 
-private val KasaRay = Color(0xFF1F1A17)
-private val KasaRay2 = Color(0xFF2C2622)
+private val KasaRay = Color(0xFF0F1216)
+private val KasaRay2 = Color(0xFF1B1F26)
 
 @Composable
 private fun MasaustuKasaSekmeleri(sekme: Int, sepetAdet: Int, gelenAdet: Int, durum: JSONObject, sec: (Int) -> Unit) {
@@ -1025,7 +1025,7 @@ private fun MasaustuKasaSekmeleri(sekme: Int, sepetAdet: Int, gelenAdet: Int, du
         Triple(Icons.Filled.ReceiptLong, "Bugünkü satışlar", 0),
     )
     Row(
-        Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(Color(0x99101318)).padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         sekmeler.forEachIndexed { i, (ikon, ad, sayi) ->
@@ -1033,16 +1033,16 @@ private fun MasaustuKasaSekmeleri(sekme: Int, sepetAdet: Int, gelenAdet: Int, du
             val vurgu = i == 3 && sayi > 0
             Row(
                 Modifier.height(48.dp).clip(RoundedCornerShape(12.dp))
-                    .background(if (secili) Koyu else if (vurgu) KirmiziAcik else Color(0xFFF5F2ED))
+                    .background(if (secili) Turuncu else if (vurgu) KirmiziAcik else Yuzey2)
                     .clickable { sec(i) }.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(ikon, null, tint = if (secili) Color(0xFFFDBA74) else if (vurgu) Kirmizi else Soluk, modifier = Modifier.size(20.dp))
+                Icon(ikon, null, tint = if (secili) Color.White else if (vurgu) Kirmizi else Soluk, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(ad, fontWeight = if (secili) FontWeight.Bold else FontWeight.SemiBold, fontSize = 14.sp, color = if (secili) Color.White else Murekkep)
                 if (sayi > 0) {
                     Spacer(Modifier.width(8.dp))
-                    Box(Modifier.heightIn(min = 22.dp).widthIn(min = 22.dp).background(if (vurgu) Kirmizi else Turuncu, RoundedCornerShape(11.dp)).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.heightIn(min = 22.dp).widthIn(min = 22.dp).background(if (vurgu) Kirmizi else if (secili) Color(0x33000000) else Turuncu, RoundedCornerShape(11.dp)).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
                         Text(sayi.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
@@ -1073,14 +1073,14 @@ private fun SatisMasaustu(
             }
         }
         // Orta: sipariş tipi + arama + ürün ızgarası
-        Column(Modifier.weight(1f).fillMaxHeight().background(Zemin)) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (ad.id == 0) {
                     listOf(Triple("takeaway", Icons.Filled.ShoppingBag, "Al götür"), Triple("table", Icons.Filled.TableRestaurant, "Masa"), Triple("delivery", Icons.Filled.DeliveryDining, "Paket")).forEach { (t, ikon, etiket) ->
                         val secili = ad.tip == t
                         Row(
                             Modifier.padding(end = 8.dp).height(50.dp).clip(RoundedCornerShape(12.dp))
-                                .background(if (secili) Turuncu else Color.White)
+                                .background(if (secili) Turuncu else Yuzey)
                                 .border(1.dp, if (secili) Turuncu else Cizgi, RoundedCornerShape(12.dp))
                                 .clickable { if (t != "table") { ad.masaId = 0; ad.masaAd = "" }; ad.tipDegis(t, v) }
                                 .padding(horizontal = 16.dp),
@@ -1111,7 +1111,7 @@ private fun SatisMasaustu(
             }
         }
         // Sağ: adisyon
-        Box(Modifier.width(400.dp).fillMaxHeight().background(Color.White).drawBehind {
+        Box(Modifier.width(400.dp).fillMaxHeight().background(Yuzey).drawBehind {
             drawLine(Cizgi, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 1.5f)
         }) { sepet() }
     }
@@ -1139,7 +1139,7 @@ private fun UrunKarti(v: KasaVeri, ad: Adisyon, p: JSONObject, yok: Boolean, tik
     val sekil = RoundedCornerShape(16.dp)
     Box(
         Modifier.height(if (gorsel != null) 176.dp else 124.dp).clip(sekil)
-            .background(if (yok) Color(0xFFF1EFEC) else Color.White)
+            .background(if (yok) Yuzey2 else Yuzey)
             .border(if (sepette > 0) 2.5.dp else 1.dp, if (sepette > 0) Turuncu else Cizgi, sekil)
             .combinedClickable(onClick = { if (!yok) tikla() }, onLongClick = uzun)
     ) {
@@ -1150,7 +1150,7 @@ private fun UrunKarti(v: KasaVeri, ad: Adisyon, p: JSONObject, yok: Boolean, tik
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Text(p.optString("name"), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (yok) Soluk else Murekkep)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (yok) "TÜKENDİ" else tl(v.fiyat(p, ad.tip)), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = if (yok) Kirmizi else Color(0xFF9A3412), modifier = Modifier.weight(1f))
+                    Text(if (yok) "TÜKENDİ" else tl(v.fiyat(p, ad.tip)), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = if (yok) Kirmizi else TuruncuKoyu, modifier = Modifier.weight(1f))
                     if (!yok && ((p.optJSONArray("groups")?.length() ?: 0) > 0)) Icon(Icons.Filled.Tune, "Seçenekli", tint = Soluk, modifier = Modifier.size(16.dp))
                 }
             }

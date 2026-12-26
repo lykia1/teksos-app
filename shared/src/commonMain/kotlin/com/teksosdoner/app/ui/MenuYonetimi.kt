@@ -114,7 +114,7 @@ fun UrunlerEkrani(geri: (() -> Unit)?, ac: (Int) -> Unit) {
                     Column(horizontalAlignment = Alignment.End) {
                         Text(tl(u.optDouble("fiyat")), fontWeight = FontWeight.ExtraBold)
                         when {
-                            !u.optBoolean("aktif") -> Rozet("Pasif", Soluk, Color(0xFFF5F5F4))
+                            !u.optBoolean("aktif") -> Rozet("Pasif", Soluk, Yuzey2)
                             u.optInt("recete") == 0 -> Rozet("Reçete yok", Sari, SariAcik)
                             else -> Rozet("marj %" + String.format(TR, "%.0f", u.optDouble("marj")), Yesil, YesilAcik)
                         }

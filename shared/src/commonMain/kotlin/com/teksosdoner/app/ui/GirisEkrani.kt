@@ -111,7 +111,7 @@ fun GirisEkrani() {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Koyu)) {
+    Box(if (os.telefon) Modifier.fillMaxSize().background(Koyu) else Modifier.fillMaxSize().masaustuZemin()) {
         // Bilgisayarda giriş kutusu ekranın ortasında, dar bir kart olarak durur
         Column((if (os.telefon) Modifier.fillMaxSize() else Modifier.align(Alignment.Center).widthIn(max = 460.dp).padding(24.dp)).imePadding().verticalScroll(rememberScrollState())) {
             Column(
@@ -119,7 +119,7 @@ fun GirisEkrani() {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
-                    Modifier.size(width = 230.dp, height = 170.dp).clip(RoundedCornerShape(28.dp)).background(Color.White).padding(18.dp),
+                    Modifier.size(width = 230.dp, height = 170.dp).clip(RoundedCornerShape(28.dp)).background(Yuzey).padding(18.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     os.Logo(Modifier.fillMaxSize())

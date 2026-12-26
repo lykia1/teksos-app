@@ -163,7 +163,7 @@ private fun DonemCip(secili: Boolean, ad: String, ikonlu: Boolean = false, tikla
         leadingIcon = if (ikonlu) ({ Icon(Icons.Filled.DateRange, null, Modifier.padding(0.dp)) }) else null,
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = Koyu, selectedLabelColor = Color.White, selectedLeadingIconColor = Color.White,
-            containerColor = Color.White, labelColor = Murekkep
+            containerColor = Yuzey, labelColor = Murekkep
         )
     )
 }

@@ -143,7 +143,7 @@ fun OzetEkrani(geri: () -> Unit) {
                 Takvim(v.optJSONArray("takvim").nesneler())
                 Spacer(Modifier.height(10.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Lejant(YesilAcik, "Onaylı"); Lejant(SariAcik, "Onay bekliyor"); Lejant(KirmiziAcik, "Geç / çıkış yok"); Lejant(MaviAcik, "İzin"); Lejant(Color(0xFFF5F5F4), "Planlı vardiya")
+                    Lejant(YesilAcik, "Onaylı"); Lejant(SariAcik, "Onay bekliyor"); Lejant(KirmiziAcik, "Geç / çıkış yok"); Lejant(MaviAcik, "İzin"); Lejant(Yuzey2, "Planlı vardiya")
                 }
             }
         }
@@ -203,8 +203,8 @@ private fun Takvim(gunler: List<JSONObject>) {
                             g.optInt("gec_dk") > 0 || g.optBoolean("acik") -> KirmiziAcik
                             saat > 0 && !g.optBoolean("onayli") -> SariAcik
                             saat > 0 -> YesilAcik
-                            g.optString("vardiya").isNotEmpty() -> Color(0xFFF5F5F4)
-                            else -> Color.White
+                            g.optString("vardiya").isNotEmpty() -> Yuzey2
+                            else -> Yuzey
                         }
                         Column(
                             Modifier.weight(1f).aspectRatio(0.8f).background(renk, RoundedCornerShape(8.dp)).border(1.dp, Cizgi, RoundedCornerShape(8.dp)).padding(2.dp),
@@ -275,7 +275,7 @@ fun HakedisGecmisEkrani(geri: () -> Unit) {
 private fun TalepDurum(d: String, ad: String) = when (d) {
     "onaylandi", "okundu" -> Rozet(ad, Yesil, YesilAcik)
     "reddedildi" -> Rozet(ad, Kirmizi, KirmiziAcik)
-    "iptal" -> Rozet(ad, Soluk, Color(0xFFF5F5F4))
+    "iptal" -> Rozet(ad, Soluk, Yuzey2)
     "acik" -> Rozet(ad, Mavi, MaviAcik)
     else -> Rozet(ad, Sari, SariAcik)
 }
@@ -350,7 +350,7 @@ fun TaleplerEkrani(geri: () -> Unit) {
                         hafta.forEach { g ->
                             val d = g.optString("durum")
                             Column(
-                                Modifier.weight(1f).background(when (d) { "musait" -> YesilAcik; "degil" -> KirmiziAcik; "yarim" -> SariAcik; else -> Color(0xFFF5F5F4) }, RoundedCornerShape(8.dp))
+                                Modifier.weight(1f).background(when (d) { "musait" -> YesilAcik; "degil" -> KirmiziAcik; "yarim" -> SariAcik; else -> Yuzey2 }, RoundedCornerShape(8.dp))
                                     .clickable {
                                         k.ac {
                                             FormPenceresi(kisaTarih(g.optString("tarih")) + " " + gunAdi(g.optString("tarih")), listOf(
@@ -525,7 +525,7 @@ fun SayimEkrani(geri: () -> Unit) {
         val u = v.optJSONArray("urunler").nesneler().filter { ara.isBlank() || it.optString("ad").lowercase(TR).contains(ara.lowercase(TR)) }
         items(u.size) { i ->
             val x = u[i]
-            Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().background(Yuzey, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(x.optString("ad"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                 SayiKutusu(sayim[x.optInt("id")].orEmpty(), x.optString("birim")) { sayim[x.optInt("id")] = it }
             }

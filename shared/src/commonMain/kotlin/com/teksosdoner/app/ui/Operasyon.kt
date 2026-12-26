@@ -108,7 +108,7 @@ fun KuryelerEkrani(geri: (() -> Unit)?) {
 
 @Composable
 fun MiniKutu(baslik: String, deger: String, modifier: Modifier = Modifier, renk: Color = Murekkep) {
-    Column(modifier.background(Color(0xFFF5F5F4), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+    Column(modifier.background(Yuzey2, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
         Text(baslik, color = Soluk, fontSize = 11.sp, maxLines = 1)
         Text(deger, color = renk, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1)
     }
@@ -204,7 +204,7 @@ fun IslemlerEkrani(geri: (() -> Unit)?) {
         val l = v.optJSONArray("liste").nesneler()
         if (l.isEmpty()) item { BosKutu("Kayıt yok.") }
         items(l, key = { it.optInt("id") }) { r ->
-            Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.Top) {
+            Row(Modifier.fillMaxWidth().background(Yuzey, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.Top) {
                 Icon(Icons.Filled.History, null, tint = Soluk)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {

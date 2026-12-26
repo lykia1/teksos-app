@@ -57,7 +57,7 @@ fun Cip2(secili: Boolean, metin: String, sayi: Int = 0, tikla: () -> Unit) {
                     modifier = Modifier.background(Kirmizi, RoundedCornerShape(999.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
             }
         },
-        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Koyu, selectedLabelColor = Color.White, containerColor = Color.White, labelColor = Murekkep)
+        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Koyu, selectedLabelColor = Color.White, containerColor = Yuzey, labelColor = Murekkep)
     )
 }
 
@@ -66,7 +66,7 @@ fun Cip2(secili: Boolean, metin: String, sayi: Int = 0, tikla: () -> Unit) {
 fun AySecici(ay: String, degis: (String) -> Unit) {
     val ad = ay.drop(5).take(2).toIntOrNull()?.let { ayAdi(it) + " " + ay.take(4) } ?: ay
     fun kay(n: Int) = degis(ayEkle(ay, n))
-    Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(Yuzey, RoundedCornerShape(14.dp)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { kay(-1) }) { Icon(Icons.Filled.ChevronLeft, "Önceki ay", tint = Turuncu) }
         Text(ad, Modifier.weight(1f), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         IconButton(onClick = { kay(1) }) { Icon(Icons.Filled.ChevronRight, "Sonraki ay", tint = Turuncu) }
@@ -178,7 +178,7 @@ fun SecimKutusu(etiket: String, secenekler: List<Pair<String, String>>, secili: 
 @Composable
 fun alanRenkleri() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = Turuncu, focusedLabelColor = Turuncu, cursorColor = Turuncu,
-    unfocusedContainerColor = Color.White, focusedContainerColor = Color.White
+    unfocusedContainerColor = Yuzey, focusedContainerColor = Yuzey
 )
 
 /** Kısa durum mesajı şeridi (işlem sonucu). */

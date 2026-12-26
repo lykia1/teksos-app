@@ -201,7 +201,7 @@ fun AnaEkran() {
     Scaffold(
         bottomBar = {
             if (sekmeler.any { it.rota == rota } || rota == null) {
-                NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+                NavigationBar(containerColor = Yuzey, tonalElevation = 0.dp) {
                     sekmeler.forEach { s ->
                         NavigationBarItem(
                             selected = rota == s.rota,

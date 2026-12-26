@@ -84,7 +84,7 @@ fun TaleplerYonetimEkrani(geri: () -> Unit) {
                                 val d = g.optString("durum")
                                 val vard = g.optString("vardiya")
                                 Column(
-                                    Modifier.width(52.dp).background(when (d) { "musait" -> YesilAcik; "degil" -> KirmiziAcik; "yarim" -> SariAcik; else -> Color(0xFFF5F5F4) }, RoundedCornerShape(8.dp))
+                                    Modifier.width(52.dp).background(when (d) { "musait" -> YesilAcik; "degil" -> KirmiziAcik; "yarim" -> SariAcik; else -> Yuzey2 }, RoundedCornerShape(8.dp))
                                         .padding(vertical = 5.dp, horizontal = 2.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
@@ -182,7 +182,7 @@ private fun TalepKarti(t: JSONObject, k: Kontrol, islem: Boolean) {
             when (t.optString("durum")) {
                 "onaylandi", "okundu" -> Rozet(t.optString("durum_ad"), Yesil, YesilAcik)
                 "reddedildi" -> Rozet(t.optString("durum_ad"), Kirmizi, KirmiziAcik)
-                "iptal" -> Rozet(t.optString("durum_ad"), Soluk, Color(0xFFF5F5F4))
+                "iptal" -> Rozet(t.optString("durum_ad"), Soluk, Yuzey2)
                 "acik" -> Rozet(t.optString("durum_ad"), Mavi, MaviAcik)
                 else -> Rozet(t.optString("durum_ad"), Sari, SariAcik)
             }
