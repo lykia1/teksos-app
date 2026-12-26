@@ -1,0 +1,71 @@
+== HTTP/2, sikistirmasiz
+HTTP/2 429 
+date: Sat, 26 Dec 2026 13:52:20 GMT
+content-type: text/html; charset=iso-8859-1
+strict-transport-security: max-age=0
+server: Yoncu ExoTern DDoS Protection
+set-cookie: PHPSESSID=a83130b29f9bb59ce646eccd93d2699f; path=/; secure; HttpOnly; SameSite=Lax
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+referrer-policy: strict-origin-when-cross-origin
+pragma: no-cache
+expires: Thu, 19 Nov 1981 08:52:00 GMT
+cache-control: no-store, no-cache, must-revalidate
+content-length: 227
+
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>429 Too Many Requests</title>
+</head><body>
+<h1>Too Many Requests</h1>
+<p>The user has sent too many requests
+in a given amount of time.</p>
+</body></html>
+
+== HTTP/1.1
+HTTP/1.1 429 Too Many Requests
+x-content-type-options: nosniff
+pragma: no-cache
+server: Yoncu ExoTern DDoS Protection
+date: Sat, 26 Dec 2026 13:52:20 GMT
+expires: Thu, 19 Nov 1981 08:52:00 GMT
+strict-transport-security: max-age=0
+x-frame-options: SAMEORIGIN
+cache-control: no-store, no-cache, must-revalidate
+referrer-policy: strict-origin-when-cross-origin
+content-type: text/html; charset=iso-8859-1
+set-cookie: PHPSESSID=9bcbf22a0d36a6d0049e3c87f5546191; path=/; secure; HttpOnly; SameSite=Lax
+content-length: 227
+
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>429 Too Many Requests</title>
+</head><body>
+<h1>Too Many Requests</h1>
+<p>The user has sent too many requests
+in a given amount of time.</p>
+</body></html>
+
+== Android UA
+HTTP/2 429 
+cache-control: no-store, no-cache, must-revalidate
+server: Yoncu ExoTern DDoS Protection
+referrer-policy: strict-origin-when-cross-origin
+expires: Thu, 19 Nov 1981 08:52:00 GMT
+x-frame-options: SAMEORIGIN
+x-content-type-options: nosniff
+content-type: text/html; charset=iso-8859-1
+pragma: no-cache
+set-cookie: PHPSESSID=f4589be5b81ed808bc98b2b0d213cbfe; path=/; secure; HttpOnly; SameSite=Lax
+date: Sat, 26 Dec 2026 13:52:21 GMT
+strict-transport-security: max-age=0
+content-length: 227
+
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>429 Too Many Requests</title>
+</head><body>
+<h1>Too Many Requests</h1>
+<p>The user has sent too many requests
+in a given amount of time.</p>
+</body></html>

@@ -1,0 +1,50 @@
+> Task :shared:compileKotlinDesktop
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/AnaEkran.kt:69:79 'val Icons.Filled.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ReceiptLong.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/DigerEkrani.kt:79:70 'val Icons.Filled.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ReceiptLong.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/DigerEkrani.kt:81:112 'val Icons.Filled.PlaylistAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistAdd.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/KasaEkrani.kt:296:33 'fun ScrollableTabRow(selectedTabIndex: Int, modifier: Modifier = ..., containerColor: Color = ..., contentColor: Color = ..., edgePadding: Dp = ..., indicator: ComposableFunction1<List<TabPosition>, Unit> = ..., divider: ComposableFunction0<Unit> = ..., tabs: ComposableFunction0<Unit>): Unit' is deprecated. Replaced with PrimaryScrollableTabRow and SecondaryScrollableTabRow tab variants.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/KasaEkrani.kt:1330:43 'val Icons.Filled.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ReceiptLong.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/KasaEkrani.kt:1384:42 'val Icons.Filled.CallSplit: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.CallSplit.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/KuryeEkrani.kt:301:68 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MasaustuDuzen.kt:125:66 'val Icons.Filled.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ReceiptLong.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MasaustuDuzen.kt:165:29 Elvis operator (?:) always returns the left operand of non-nullable type 'List<JSONObject>'.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MasaustuDuzen.kt:171:43 Unnecessary safe call on a non-null receiver of type 'List<JSONObject>'.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MasaustuDuzen.kt:172:91 Condition is always 'false'.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MasaustuDuzen.kt:178:20 Unnecessary safe call on a non-null receiver of type 'List<JSONObject>'.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MasaustuDuzen.kt:242:93 'val Icons.Filled.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ReceiptLong.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MasaustuDuzen.kt:518:118 'val Icons.Filled.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.TrendingUp.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MasaustuDuzen.kt:519:138 'val Icons.Filled.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ReceiptLong.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MasaustuDuzen.kt:689:71 'val Icons.Filled.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ReceiptLong.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MenuYonetimi.kt:176:41 'val Icons.Filled.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.MenuBook.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MenuYonetimi.kt:205:41 'val Icons.Filled.PlaylistAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistAdd.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/MenuYonetimi.kt:247:41 'val Icons.Filled.PlaylistAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.PlaylistAdd.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/RaporlarEkrani.kt:126:13 'fun ScrollableTabRow(selectedTabIndex: Int, modifier: Modifier = ..., containerColor: Color = ..., contentColor: Color = ..., edgePadding: Dp = ..., indicator: ComposableFunction1<List<TabPosition>, Unit> = ..., divider: ComposableFunction0<Unit> = ..., tabs: ComposableFunction0<Unit>): Unit' is deprecated. Replaced with PrimaryScrollableTabRow and SecondaryScrollableTabRow tab variants.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/RaporlarEkrani.kt:128:79 'fun Modifier.tabIndicatorOffset(currentTabPosition: TabPosition): Modifier' is deprecated. Solely for use alongside deprecated TabRowDefaults.Indicator method. For recommended PrimaryIndicator and SecondaryIndicator methods, please use TabIndicatorScope.tabIndicatorOffset method.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/RaporlarEkrani.kt:189:37 'val Icons.Filled.ShowChart: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ShowChart.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/RaporlarEkrani.kt:325:37 'val Icons.Filled.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.TrendingUp.
+w: file:///home/runner/work/teksos-app/teksos-app/shared/src/commonMain/kotlin/com/teksosdoner/app/ui/SiparislerEkrani.kt:209:43 'val Icons.Filled.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ReceiptLong.
+
+> Task :shared:compileDesktopMainJava NO-SOURCE
+> Task :shared:desktopMainClasses
+> Task :shared:desktopJar
+> Task :desktopApp:compileKotlin
+> Task :desktopApp:compileJava NO-SOURCE
+> Task :desktopApp:classes
+> Task :desktopApp:jar
+
+> Task :desktopApp:createDistributable
+The distribution is written to /home/runner/work/teksos-app/teksos-app/desktopApp/build/compose/binaries/main/app
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798292833891.json
+
+BUILD SUCCESSFUL in 2m 32s
+11 actionable tasks: 11 executed
+Dec 26, 2026 1:49:43 PM java.util.prefs.FileSystemPreferences$1 run
+INFO: Created user preferences directory.
+Tray is not supported on the current platform. Use the global property `isTraySupported` to check.
+[SKIKO] warn: Fallback to next API
+org.jetbrains.skiko.RenderException: Cannot create Linux GL context
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+
+(Teksos:3662): dbind-WARNING **: 13:49:54.261: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
