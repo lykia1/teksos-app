@@ -59,3 +59,39 @@ jobs:
           git add -f derleme.log
           git commit -m "PC derleme hatasi #${{ github.run_number }}"
           git push -f origin pc-sonuc
+
+  ekran:
+    # Programın açıldığını doğrulamak için Linux'ta sanal ekranda çalıştırıp ekran görüntüsü alır
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Derle ve calistir
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick >/dev/null
+          gradle :desktopApp:createDistributable --no-daemon --console=plain 2>&1 | tail -40 > derleme.log
+          BIN=$(ls desktopApp/build/compose/binaries/main/app/*/bin/* | head -1)
+          Xvfb :99 -screen 0 1400x900x24 & sleep 2
+          export DISPLAY=:99
+          "$BIN" > calisma.log 2>&1 &
+          sleep 25
+          import -window root ekran.png || true
+          tail -60 calisma.log >> derleme.log
+      - name: Sonucu yaz
+        if: always()
+        run: |
+          git config user.name "derleme"
+          git config user.email "derleme@users.noreply.github.com"
+          mkdir -p /tmp/s && cp ekran.png derleme.log /tmp/s/ 2>/dev/null || true
+          git checkout --orphan pc-ekran
+          git rm -rf --cached . >/dev/null
+          cp /tmp/s/* . 2>/dev/null || true
+          git add -f ekran.png derleme.log 2>/dev/null || true
+          git commit -m "PC ekran #${{ github.run_number }}" || true
+          git push -f origin pc-ekran
