@@ -23,7 +23,7 @@ object Tur {
     private val ekranlar = listOf(
         "baslangic", "kasa", "siparisler", "patron", "raporlar", "gunsonu", "gider", "stok", "musteriler",
         "y_kuryeler", "klasor/Personel", "personeller", "mesai", "y_vardiya", "y_talepler", "y_maas",
-        "klasor/Menü", "y_urunler", "y_kategoriler", "klasor/Ayarlar", "y_ayarlar", "y_masalar", "profil",
+        "klasor/Menü", "y_urunler", "y_kategoriler", "klasor/Ayarlar", "y_ayarlar", "y_masalar", "profil", "kasa:1", "kasa:2", "kasa:3",
     )
 
     @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
@@ -47,7 +47,12 @@ object Tur {
             delay(5000)
             ekranlar.forEachIndexed { i, r ->
                 val rota = if (r.startsWith("klasor/")) "klasor/" + urlKodla(r.removePrefix("klasor/")) else r
-                withContext(Dispatchers.Main) { runCatching { Gezgin.git?.invoke(rota) } }
+                withContext(Dispatchers.Main) {
+                    runCatching {
+                        if (r.startsWith("kasa:")) { com.teksosdoner.app.ui.KasaBolum.sekme.value = r.substringAfter(':').toInt(); Gezgin.git?.invoke("kasa") }
+                        else { if (r == "kasa") com.teksosdoner.app.ui.KasaBolum.sekme.value = 0; Gezgin.git?.invoke(rota) }
+                    }
+                }
                 delay(4500)
                 cek("%02d_%s".format(i + 1, r))
             }

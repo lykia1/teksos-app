@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.ui.graphics.Brush
@@ -249,7 +250,10 @@ fun MasaustuDuzen(rota: String?, anaEkran: () -> Unit, icerik: @Composable () ->
 @Composable
 private fun UstSekme(ad: String, ikon: ImageVector, secili: Boolean, sayi: Int = 0, uyari: Boolean = false, tikla: () -> Unit) {
     val renk = if (secili) Murekkep else Color(0xFF4B5563)
-    Box(Modifier.fillMaxHeight().clickable(onClick = tikla)) {
+    val cizgi = Turuncu
+    Box(Modifier.fillMaxHeight().clickable(onClick = tikla).drawBehind {
+        if (secili) drawRect(cizgi, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 2.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx()))
+    }) {
         Row(Modifier.fillMaxHeight().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(ikon, null, tint = if (secili) Turuncu else Color(0xFF6B7280), modifier = Modifier.size(19.dp))
             Spacer(Modifier.width(8.dp))
@@ -261,7 +265,6 @@ private fun UstSekme(ad: String, ikon: ImageVector, secili: Boolean, sayi: Int =
                 ) { Text(sayi.toString(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (uyari) Color(0xFFB91C1C) else Color(0xFF374151)) }
             }
         }
-        if (secili) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(Turuncu))
     }
 }
 
