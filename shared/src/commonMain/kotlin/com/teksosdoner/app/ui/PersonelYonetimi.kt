@@ -178,8 +178,9 @@ fun MaasEkrani(geri: (() -> Unit)?) {
                         Text(when (p.optString("tip")) {
                             "saatlik" -> tl(p.optDouble("ucret")) + "/saat · " + String.format(TR, "%.1f", p.optDouble("onayli_saat")) + " sa onaylı" +
                                 (if (p.optDouble("bekleyen_saat") > 0) " · " + String.format(TR, "%.1f", p.optDouble("bekleyen_saat")) + " sa bekliyor" else "")
+                            "paket" -> "${p.optInt("paket")} paket × " + tl(p.optDouble("ucret"))
                             else -> "Aylık " + tl(p.optDouble("ucret"))
-                        }, color = Soluk, fontSize = 12.sp)
+                        } + (if (p.optString("tip") != "paket" && p.optDouble("paket_ucreti") > 0) " + ${p.optInt("paket")} paket primi" else ""), color = Soluk, fontSize = 12.sp)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(tl(p.optDouble("net")), fontWeight = FontWeight.ExtraBold, color = if (p.optDouble("net") < 0) Kirmizi else Murekkep)

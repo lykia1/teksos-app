@@ -153,10 +153,14 @@ fun PanelEkrani(geri: (() -> Unit)?, mesaiAc: () -> Unit, ac: (String) -> Unit =
                             Text(tl(hk.optDouble("net")), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Yesil)
                             Text("şu ana kadarki net hak ediş (avans düşülmüş)", color = Soluk, fontSize = 12.sp)
                             Ayrac()
-                            if (hk.optString("tip") == "saatlik") {
+                            if (hk.optString("tip") == "paket") {
+                                BilgiSatir("Teslim edilen paket", "${hk.optInt("paket")} paket × ${tl(hk.optDouble("ucret"))}")
+                            } else if (hk.optString("tip") == "saatlik") {
                                 BilgiSatir("Onaylı mesai", String.format(TR, "%.1f saat × %s", hk.optDouble("onayli_saat"), tl(hk.optDouble("ucret"))))
                                 if (hk.optDouble("bekleyen_saat") > 0) BilgiSatir("Onay bekleyen", String.format(TR, "%.1f saat (%s)", hk.optDouble("bekleyen_saat"), tl(hk.optDouble("bekleyen_tutar"))), renk = Sari)
                             } else BilgiSatir("Aylık ücret", tl(hk.optDouble("ucret")))
+                            if (hk.optString("tip") != "paket" && hk.optDouble("paket_ucreti") > 0)
+                                BilgiSatir("Paket primi", "${hk.optInt("paket")} × ${tl(hk.optDouble("paket_ucreti"))} = ${tl(hk.optDouble("paket_tutar"))}", renk = Yesil)
                             BilgiSatir("Brüt hak ediş", tl(hk.optDouble("brut")))
                             BilgiSatir("Alınan avans", "−" + tl(hk.optDouble("avans")), renk = Kirmizi)
                         }

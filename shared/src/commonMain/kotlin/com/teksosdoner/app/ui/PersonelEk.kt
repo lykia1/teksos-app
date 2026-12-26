@@ -111,12 +111,12 @@ fun OzetEkrani(geri: () -> Unit) {
             item {
                 Kart {
                     KartBaslik(Icons.Filled.TwoWheeler, "Kurye özetim", renk = Mavi)
-                    BilgiSatir("Bugün teslim edilen", "${k.optInt("bugun_paket")} paket")
+                    BilgiSatir("Bugün teslim edilen", "${k.optInt("bugun_paket")} paket" + if (k.optDouble("bugun_kazanc") > 0) " · " + tl(k.optDouble("bugun_kazanc")) else "")
                     BilgiSatir("Bugün üzerimdeki nakit", tl(k.optDouble("bugun_nakit")))
                     BilgiSatir("Bugün gidilen yol (yaklaşık)", saatYaz(k.optDouble("bugun_km")) + " km")
                     Ayrac()
                     BilgiSatir("Bu ay teslim", "${k.optInt("ay_paket")} paket", kalin = true)
-                    if (k.optDouble("paket_prim") > 0) BilgiSatir("Paket primi (${tl(k.optDouble("paket_prim"))} / paket)", tl(k.optDouble("ay_prim")), renk = Yesil, kalin = true)
+                    if (k.optDouble("paket_prim") > 0) BilgiSatir((if (k.optBoolean("paket_basi")) "Paket başı kazanç" else "Paket primi") + " (${tl(k.optDouble("paket_prim"))} / paket)", tl(k.optDouble("ay_prim")), renk = Yesil, kalin = true)
                 }
             }
         }
