@@ -180,7 +180,7 @@ object MasaustuDurum {
 }
 
 /** Kasa ekranının hangi bölümü açık (üst sekmelerden seçilir) */
-object KasaBolum { val sekme = MutableStateFlow(0); val yenile = MutableStateFlow(0) }
+object KasaBolum { val sekme = MutableStateFlow(0); val yenile = MutableStateFlow(0); val turOrnek = MutableStateFlow(0) }
 
 
 @Composable

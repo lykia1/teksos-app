@@ -238,6 +238,18 @@ fun KasaEkrani(geri: (() -> Unit)?, siparisAc: (Int) -> Unit) {
         }
     }
 
+    // Otomatik ekran turu (yalnızca test): örnek sepet doldur, istenirse ödeme ekranını aç
+    val turOrnek by KasaBolum.turOrnek.collectAsState()
+    LaunchedEffect(turOrnek, veri) {
+        val vv = veri ?: return@LaunchedEffect
+        if (turOrnek > 0 && ad.kalemler.isEmpty()) {
+            vv.urunler.filter { (it.optJSONArray("groups")?.length() ?: 0) == 0 && it.optInt("id") !in tukenen }.take(4).forEachIndexed { i, p ->
+                ad.kalemler.add(Kalem(urunId = p.optInt("id"), ad = p.optString("name"), adet = if (i == 0) 2.0 else 1.0, taban = vv.fiyat(p, ad.tip)))
+            }
+        }
+        if (turOrnek == 2) odemeAc(vv, "cash")
+        if (turOrnek == 3) { pencere = null; ad.sifirla() }
+    }
     val v = veri
     Ekran(if (os.telefon) "Kasa" else listOf("Satış", "Masalar", "Paket · Al götür", "Online siparişler", "Bugünkü satışlar").getOrElse(sekme) { "Kasa" }, altBaslik = when {
         ad.id > 0 -> TipAd[ad.tip] + (if (ad.masaAd.isNotEmpty()) " · " + ad.masaAd else "") + " · #" + ad.no

@@ -23,7 +23,7 @@ object Tur {
     private val ekranlar = listOf(
         "baslangic", "kasa", "siparisler", "patron", "raporlar", "gunsonu", "gider", "stok", "musteriler",
         "y_kuryeler", "klasor/Personel", "personeller", "mesai", "y_vardiya", "y_talepler", "y_maas",
-        "klasor/Menü", "y_urunler", "y_kategoriler", "klasor/Ayarlar", "y_ayarlar", "y_masalar", "profil", "kasa:1", "kasa:2", "kasa:3",
+        "klasor/Menü", "y_urunler", "y_kategoriler", "klasor/Ayarlar", "y_ayarlar", "y_masalar", "profil", "kasa:1", "kasa:2", "kasa:3", "ornek_sepet", "ornek_odeme", "palet",
     )
 
     @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
@@ -49,7 +49,14 @@ object Tur {
                 val rota = if (r.startsWith("klasor/")) "klasor/" + urlKodla(r.removePrefix("klasor/")) else r
                 withContext(Dispatchers.Main) {
                     runCatching {
-                        if (r.startsWith("kasa:")) { com.teksosdoner.app.ui.KasaBolum.sekme.value = r.substringAfter(':').toInt(); Gezgin.git?.invoke("kasa") }
+                        val kb = com.teksosdoner.app.ui.KasaBolum
+                        when (r) {
+                            "ornek_sepet" -> { kb.sekme.value = 0; Gezgin.git?.invoke("kasa"); kb.turOrnek.value = 1 }
+                            "ornek_odeme" -> kb.turOrnek.value = 2
+                            "palet" -> { kb.turOrnek.value = 3; com.teksosdoner.app.ui.Komut.acik.value = true }
+                        }
+                        if (r.startsWith("ornek") || r == "palet") Unit
+                        else if (r.startsWith("kasa:")) { com.teksosdoner.app.ui.KasaBolum.sekme.value = r.substringAfter(':').toInt(); Gezgin.git?.invoke("kasa") }
                         else { if (r == "kasa") com.teksosdoner.app.ui.KasaBolum.sekme.value = 0; Gezgin.git?.invoke(rota) }
                     }
                 }

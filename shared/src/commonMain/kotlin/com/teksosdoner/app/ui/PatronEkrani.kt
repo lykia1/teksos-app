@@ -5,6 +5,10 @@ package com.teksosdoner.app.ui
 import com.teksosdoner.app.*
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,7 +89,7 @@ fun PatronEkrani() {
     fun yenile() { kapsam.launch { yenileniyor = true; yukle(); yenileniyor = false } }
     LaunchedEffect(Unit) { while (true) { yukle(); delay(60_000) } }
 
-    Ekran("Özet", altBaslik = veri?.let { "Canlı · son güncelleme " + it.optString("zaman") }, eylemler = {
+    Ekran("Özet", altBaslik = veri?.let { "Canlı · son güncelleme " + it.optString("zaman") }, tamGenislik = true, eylemler = {
         IconButton(onClick = { yenile() }) { Icon(Icons.Filled.Refresh, contentDescription = "Yenile") }
     }) {
         val v = veri
@@ -102,6 +106,10 @@ fun PatronEkrani() {
                             subeler.forEach { s -> item { SubeCip(gosterilen == s.optString("kod"), s.optString("ad")) { secili = s.optString("kod") } } }
                         }
                     }
+                    val tekSube = subeler.firstOrNull { it.optString("kod") == gosterilen }
+                    if (!os.telefon && tekSube != null && !tekSube.has("hata")) {
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) { SubeDetayMasaustu(tekSube) }
+                    } else
                     PullToRefreshBox(isRefreshing = yenileniyor, onRefresh = { yenile() }, modifier = Modifier.fillMaxSize()) {
                         LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = if (subeler.size > 1) 0.dp else 14.dp, bottom = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
@@ -313,6 +321,134 @@ private fun LazyListScope.subeDetay(s: JSONObject) {
                         Spacer(Modifier.width(6.dp))
                         Text(m.optString("ad"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(" · " + m.optString("giris"), fontSize = 12.sp, color = Soluk)
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/* ---------- Bilgisayar: geniş pano düzeni ---------- */
+
+@Composable
+private fun SubeDetayMasaustu(s: JSONObject) {
+    val b = s.getJSONObject("bugun")
+    val ciro = b.optDouble("ciro")
+    val gh = s.optDouble("gecen_hafta")
+    val acik = s.optJSONObject("acik") ?: JSONObject()
+    val net = s.optDouble("net")
+    val bosluk = Arrangement.spacedBy(14.dp)
+    Column(verticalArrangement = bosluk) {
+        // 1. satır: bugün + 4 gösterge
+        Row(horizontalArrangement = bosluk, modifier = Modifier.height(IntrinsicSize.Min)) {
+            Kart(koyu = true, modifier = Modifier.weight(1.3f).fillMaxHeight()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Bugün · " + s.optString("ad"), color = Color(0xFF9CA3AF), fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                    Text("iş günü " + kisaTarih(s.optString("gun")), color = Color(0xFF9CA3AF), fontSize = 12.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(tl(ciro), fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = (-0.5).sp)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                    DegisimRozet(ciro, gh)
+                    Spacer(Modifier.width(8.dp))
+                    Text("geçen hafta bu saat: ${tl(gh)}", color = Color(0xFFD1D5DB), fontSize = 13.sp)
+                }
+                val hedef = s.optDouble("hedef_gun")
+                if (hedef > 0) {
+                    Spacer(Modifier.height(14.dp))
+                    LinearProgressIndicator(progress = { (ciro / hedef).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp), color = Color(0xFFFB923C), trackColor = Color(0xFF374151))
+                    Text("Günlük hedef ${tl(hedef)} · %${(ciro / hedef * 100).toInt()}", color = Color(0xFFD1D5DB), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+            Column(Modifier.weight(2f), verticalArrangement = bosluk) {
+                Row(horizontalArrangement = bosluk, modifier = Modifier.height(IntrinsicSize.Min)) {
+                    KpiKutu("Satış", b.optInt("adet").toString(), Icons.Filled.Receipt, Mavi, Modifier.weight(1f).fillMaxHeight(), alt = "dün tam gün ${tl(s.optDouble("dun"))}")
+                    KpiKutu("Ortalama sepet", tl(b.optDouble("sepet")), Icons.Filled.ShoppingBasket, Color(0xFF7C3AED), Modifier.weight(1f).fillMaxHeight())
+                }
+                Row(horizontalArrangement = bosluk, modifier = Modifier.height(IntrinsicSize.Min)) {
+                    KpiKutu("Tahmini net kâr", tl(net), Icons.Filled.Savings, if (net >= 0) Yesil else Kirmizi, Modifier.weight(1f).fillMaxHeight(), alt = "KDV, maliyet, komisyon, gider sonrası")
+                    KpiKutu("Açık adisyon", tl(acik.optDouble("tutar")), Icons.Filled.TableRestaurant, Sari, Modifier.weight(1f).fillMaxHeight(), alt = "${acik.optInt("masa")} masa · ${acik.optInt("paket")} paket")
+                }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Rozet(if (s.optBoolean("kasa_acik")) "● Kasa açık" else "○ Kasa kapalı", if (s.optBoolean("kasa_acik")) Yesil else Soluk, if (s.optBoolean("kasa_acik")) YesilAcik else Yuzey2)
+            val ypd = s.optJSONObject("yp_durum")
+            if (ypd != null) { if (ypd.optBoolean("sorun")) Rozet("● YemekPOS aksama · son ${ypd.optString("saat")}", Kirmizi, KirmiziAcik) else Rozet("● YemekPOS aktarımı çalışıyor", Yesil, YesilAcik) }
+            if (s.optInt("online_bekleyen") > 0) Rozet("Online bekleyen ${s.optInt("online_bekleyen")}", Mavi, MaviAcik)
+            if (s.optInt("kritik_stok") > 0) Rozet("Kritik stok ${s.optInt("kritik_stok")}", Kirmizi, KirmiziAcik)
+            if (s.optInt("maliyetsiz_kalem") > 0) Rozet("${s.optInt("maliyetsiz_kalem")} kalemin maliyeti yok", Sari, SariAcik)
+        }
+        // 2. satır: grafikler
+        val son7 = s.optJSONArray("son7").nesneler()
+        val saatlik = s.optJSONArray("saatlik").nesneler()
+        val dolu = saatlik.indices.filter { saatlik[it].optDouble("t") > 0 || saatlik[it].optDouble("gh") > 0 }
+        Row(horizontalArrangement = bosluk, modifier = Modifier.height(IntrinsicSize.Min)) {
+            Kart(Modifier.weight(1f).fillMaxHeight()) {
+                KartBaslik(Icons.Filled.BarChart, "Son 7 gün", "bugün turuncu")
+                if (son7.isNotEmpty()) CubukGrafik(son7.map { it.optDouble("t") }, son7.map { gunAdi(it.optString("gun")) }, vurgu = son7.size - 1, yukseklik = 170.dp)
+                else Text("Veri yok", color = Soluk)
+            }
+            Kart(Modifier.weight(1.3f).fillMaxHeight()) {
+                KartBaslik(Icons.Filled.AccessTime, "Saatlik satış", "gri: geçen hafta")
+                if (dolu.isNotEmpty()) {
+                    val dilim = saatlik.subList(dolu.first(), dolu.last() + 1)
+                    CubukGrafik(dilim.map { it.optDouble("t") }, dilim.map { it.optInt("saat").toString() }, karsi = dilim.map { it.optDouble("gh") }, yukseklik = 170.dp, degerYaz = false)
+                } else Text("Bugün henüz satış yok", color = Soluk)
+            }
+        }
+        // 3. satır: kanal, ödeme, en çok satanlar
+        val kanal = s.optJSONArray("kanal").nesneler()
+        val odeme = s.optJSONArray("odeme").nesneler()
+        val enCok = s.optJSONArray("en_cok").nesneler()
+        Row(horizontalArrangement = bosluk, modifier = Modifier.height(IntrinsicSize.Min)) {
+            Kart(Modifier.weight(1f).fillMaxHeight()) {
+                KartBaslik(Icons.Filled.PointOfSale, "Satış kanalları")
+                if (kanal.isEmpty()) Text("Veri yok", color = Soluk)
+                else HalkaGrafik(kanal.mapIndexed { i, k -> Dilim(k.optString("ad"), k.optDouble("t"), Palet[i % Palet.size], "${k.optInt("adet")} · ${tl(k.optDouble("t"))}") }, "Kanal", kanal.size.toString())
+            }
+            Kart(Modifier.weight(1f).fillMaxHeight()) {
+                KartBaslik(Icons.Filled.Payments, "Ödemeler", renk = Mavi)
+                val top = odeme.sumOf { it.optDouble("t") }.let { if (it <= 0) 1.0 else it }
+                if (odeme.isEmpty()) Text("Veri yok", color = Soluk)
+                odeme.forEachIndexed { i, o -> SiraSatir(i + 1, o.optString("ad"), null, tl(o.optDouble("t")), (o.optDouble("t") / top).toFloat(), rozetRenk = Mavi) }
+            }
+            Kart(Modifier.weight(1f).fillMaxHeight()) {
+                KartBaslik(Icons.Filled.EmojiEvents, "En çok satanlar")
+                val enBuyuk = enCok.maxOfOrNull { it.optDouble("t") } ?: 1.0
+                if (enCok.isEmpty()) Text("Veri yok", color = Soluk)
+                enCok.take(6).forEachIndexed { i, u ->
+                    val adet = u.optDouble("adet").let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }
+                    SiraSatir(i + 1, u.optString("ad"), "$adet adet", tl(u.optDouble("t")), (u.optDouble("t") / enBuyuk).toFloat())
+                }
+            }
+        }
+        // 4. satır: ay + mesai
+        val mesaide = s.optJSONArray("mesaide").nesneler()
+        Row(horizontalArrangement = bosluk, modifier = Modifier.height(IntrinsicSize.Min)) {
+            Kart(Modifier.weight(1f).fillMaxHeight()) {
+                KartBaslik(Icons.Filled.CalendarMonth, "Bu ay", "${s.optInt("ay_gecen_gun")}/${s.optInt("ay_gun")} gün", renk = Mavi)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tl(s.optDouble("ay")), fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    DegisimRozet(s.optDouble("ay"), s.optDouble("gecen_ay"))
+                }
+                Text("Geçen ayın aynı dönemine göre", color = Soluk, fontSize = 12.sp)
+                Ayrac()
+                BilgiSatir("Bu hızla ay sonu", tl(s.optDouble("ay_tahmin")), kalin = true)
+                BilgiSatir("Geçen ay toplam", tl(s.optDouble("gecen_ay_tam")))
+            }
+            Kart(Modifier.weight(1f).fillMaxHeight()) {
+                KartBaslik(Icons.Filled.Groups, "Şu an mesaide", "${mesaide.size} kişi", renk = Yesil)
+                if (mesaide.isEmpty()) Text("Henüz kimse giriş yapmadı.", color = Soluk, fontSize = 14.sp)
+                else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    mesaide.forEach { m ->
+                        Row(Modifier.background(Yuzey2, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(22.dp).background(Yesil, CircleShape), contentAlignment = Alignment.Center) { Text(m.optString("ad").take(1), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                            Spacer(Modifier.width(6.dp))
+                            Text(m.optString("ad"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(" · " + m.optString("giris"), fontSize = 12.sp, color = Soluk)
+                        }
                     }
                 }
             }
