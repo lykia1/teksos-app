@@ -7,6 +7,20 @@ import com.teksosdoner.app.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +61,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.teksosdoner.app.tl
 import com.teksosdoner.app.yuzde
 import kotlin.math.abs
@@ -61,6 +74,10 @@ fun Ekran(
     eylemler: @Composable RowScope.() -> Unit = {},
     icerik: @Composable () -> Unit,
 ) {
+    if (!os.telefon) {
+        MasaustuBaslik(baslik, altBaslik, geri, eylemler, icerik)
+        return
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -225,5 +242,62 @@ fun DagilimListe(satirlar: List<Triple<String, Double, String?>>) {
                 Box(Modifier.fillMaxWidth((t / toplam).toFloat().coerceIn(0.02f, 1f)).height(5.dp).background(Turuncu.copy(alpha = 0.75f), RoundedCornerShape(3.dp)))
             }
         }
+    }
+}
+
+
+/** Bilgisayar ekran başlığı: tek, açık renkli çubuk — Ana Ekran düğmesi, geri, başlık, eylemler, kullanıcı ve saat. */
+@Composable
+private fun MasaustuBaslik(
+    baslik: String,
+    altBaslik: String?,
+    geri: (() -> Unit)?,
+    eylemler: @Composable RowScope.() -> Unit,
+    icerik: @Composable () -> Unit,
+) {
+    val ben by Oturum.ben.collectAsState()
+    var saat by remember { mutableStateOf(yerelZaman()) }
+    LaunchedEffect(Unit) { while (true) { saat = yerelZaman(); kotlinx.coroutines.delay(20_000) } }
+    Column(Modifier.fillMaxSize().background(Zemin)) {
+        Row(
+            Modifier.fillMaxWidth().height(76.dp).background(Color.White).drawBehind {
+                drawLine(Cizgi, androidx.compose.ui.geometry.Offset(0f, size.height - 1), androidx.compose.ui.geometry.Offset(size.width, size.height - 1), 1.5f)
+            }.padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Gezgin.anaEkran?.let { anaEkran ->
+                Row(
+                    Modifier.height(46.dp).background(Turuncu, RoundedCornerShape(12.dp)).clickable(onClick = anaEkran).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.Home, null, tint = Color.White, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Ana Ekran", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+                Spacer(Modifier.width(10.dp))
+            }
+            if (geri != null) {
+                Box(
+                    Modifier.size(46.dp).border(1.dp, Cizgi, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).clickable(onClick = geri),
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = Murekkep) }
+                Spacer(Modifier.width(14.dp))
+            } else Spacer(Modifier.width(6.dp))
+            Column(Modifier.weight(1f)) {
+                Text(baslik, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = Murekkep, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!altBaslik.isNullOrEmpty()) Text(altBaslik, fontSize = 13.sp, color = Soluk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Murekkep) {
+                Row(verticalAlignment = Alignment.CenterVertically, content = eylemler)
+            }
+            Spacer(Modifier.width(16.dp))
+            Box(Modifier.width(1.dp).height(36.dp).background(Cizgi))
+            Spacer(Modifier.width(16.dp))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(saat.substring(11, 16), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = Murekkep)
+                Text(ben?.optString("ad").orEmpty(), fontSize = 12.sp, color = Soluk, maxLines = 1)
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) { icerik() }
     }
 }

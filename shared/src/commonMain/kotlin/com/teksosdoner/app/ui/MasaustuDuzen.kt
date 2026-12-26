@@ -108,25 +108,6 @@ fun MasaustuDuzen(rota: String?, anaEkran: () -> Unit, icerik: @Composable () ->
     val ben by Oturum.ben.collectAsState()
     LaunchedEffect(ben?.optString("sube")) { MasaustuMenu.yukle() }
     Column(Modifier.fillMaxSize().background(Zemin)) {
-        if (rota != null && rota != "baslangic") {
-            var saat by remember { mutableStateOf(yerelZaman()) }
-            LaunchedEffect(Unit) { while (true) { saat = yerelZaman(); kotlinx.coroutines.delay(20_000) } }
-            Row(Modifier.fillMaxWidth().height(56.dp).background(SeritZemin).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier.background(KaroTuruncu, RoundedCornerShape(12.dp)).clickable(onClick = anaEkran).padding(horizontal = 16.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Filled.Home, null, tint = Color.White, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("ANA EKRAN", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-                }
-                Spacer(Modifier.weight(1f))
-                Text(ben?.optString("ad").orEmpty() + " · " + ben?.optString("sube_ad").orEmpty().ifEmpty { "Teksos Döner" },
-                    color = Color(0xFFD6D3D1), fontSize = 14.sp)
-                Spacer(Modifier.width(18.dp))
-                Text(saat.substring(11, 16), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-            }
-        }
         Box(Modifier.weight(1f).fillMaxWidth()) { icerik() }
     }
 }

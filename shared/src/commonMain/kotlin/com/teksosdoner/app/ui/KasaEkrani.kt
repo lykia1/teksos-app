@@ -22,6 +22,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material.icons.filled.PointOfSale
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -219,7 +229,8 @@ fun KasaEkrani(geri: (() -> Unit)?, siparisAc: (Int) -> Unit) {
             kasaDurum?.optBoolean("required") == true && kasaDurum?.isNull("session") == true ->
                 KasaAcilis(kasaDurum!!) { tutar -> islem { Api.kasa("cash_open", JSONObject().put("amount", tutar)); "Kasa açıldı." } }
             else -> Column(Modifier.fillMaxSize()) {
-                ScrollableTabRow(selectedTabIndex = sekme, edgePadding = 8.dp, containerColor = Color.White, contentColor = Turuncu) {
+                if (!os.telefon) MasaustuKasaSekmeleri(sekme, ad.adet, gelen.size, durum) { sekme = it }
+                else ScrollableTabRow(selectedTabIndex = sekme, edgePadding = 8.dp, containerColor = Color.White, contentColor = Turuncu) {
                     listOf("Satış" + if (ad.adet > 0) " (${ad.adet})" else "", "Masalar", "Paket · Al götür", "Gelen" + if (gelen.isNotEmpty()) " (${gelen.size})" else "", "Bugün").forEachIndexed { i, t ->
                         Tab(selected = sekme == i, onClick = { sekme = i }, text = { Text(t, fontWeight = if (sekme == i) FontWeight.Bold else FontWeight.Normal, maxLines = 1) })
                     }
@@ -343,6 +354,12 @@ private fun SatisGorunumu(
             if (i >= 0) ad.kalemler[i] = ad.kalemler[i].let { it.copy(adet = it.adet + 1) }
             else ad.kalemler.add(Kalem(urunId = p.optInt("id"), ad = p.optString("name"), adet = 1.0, taban = v.fiyat(p, ad.tip)))
         }
+    }
+    if (!os.telefon) {
+        SatisMasaustu(v, ad, tukenen, urunler, kat, { kat = it }, ara, { ara = it }, ::ekle, tukendiDegis) {
+            SepetPaneli(v, ad, ac, kapat, kaydet, odeme, iptal, masaTasi, yazdir, mutfak)
+        }
+        return
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val genis = maxWidth >= 760.dp
@@ -499,6 +516,7 @@ private fun SepetPaneli(
                 OutlinedTextField(ad.not, { ad.not = it }, label = { Text("Adisyon notu") }, singleLine = true, colors = alanRenkleri(), modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
             }
         }
+        if (!os.telefon) { MasaustuSepetAlti(ad, kaydet, odeme, iptal, mutfak); return@Column }
         Column(Modifier.fillMaxWidth().background(Color.White).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Toplam", color = Soluk, modifier = Modifier.weight(1f))
@@ -768,18 +786,18 @@ private fun OdemePenceresi(v: KasaVeri, ad: Adisyon, kapat: () -> Unit, bitti: (
 @Composable
 private fun MasalarGorunumu(durum: JSONObject, sec: (JSONObject) -> Unit) {
     val masalar = durum.optJSONArray("tables").nesneler()
-    LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+    LazyColumn(contentPadding = PaddingValues(if (os.telefon) 12.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
         if (masalar.isEmpty()) item { BosKutu("Masa tanımlı değil.") }
         masalar.groupBy { it.optString("area").let { a -> if (a.isEmpty() || a == "null") "Salon" else a } }.forEach { (bolge, l) ->
             item { BolumBaslik(bolge + " · " + l.count { it.optInt("order_id") > 0 } + "/" + l.size + " dolu") }
             item {
                 BoxWithConstraints {
-                    val sutun = (maxWidth / 112.dp).toInt().coerceIn(3, 8)
+                    val sutun = (maxWidth / (if (os.telefon) 112.dp else 170.dp)).toInt().coerceIn(3, 10)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = sutun) {
                         l.forEach { t ->
                             val dolu = t.optInt("order_id") > 0
                             Column(
-                                Modifier.weight(1f).height(86.dp).background(if (dolu) TuruncuAcik else Color.White, RoundedCornerShape(14.dp))
+                                Modifier.weight(1f).height(if (os.telefon) 86.dp else 124.dp).background(if (dolu) TuruncuAcik else Color.White, RoundedCornerShape(14.dp))
                                     .border(if (dolu) 2.dp else 1.dp, if (dolu) Turuncu else Cizgi, RoundedCornerShape(14.dp)).clickable { sec(t) }.padding(10.dp),
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -977,4 +995,196 @@ private fun KasaKapatPenceresi(s: JSONObject, kapat: () -> Unit, kaydet: (JSONOb
         confirmButton = { Button(onClick = { kaydet(JSONObject().put("counted", sayilan.replace(',', '.').toDoubleOrNull() ?: 0.0).put("note", not)) }, enabled = sayilan.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = Turuncu)) { Text("Kasayı kapat", fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton(onClick = kapat) { Text("Vazgeç", color = Soluk) } })
+}
+
+
+/* ============================== BİLGİSAYAR (geniş ekran kasa) ============================== */
+
+private val KasaRay = Color(0xFF1F1A17)
+private val KasaRay2 = Color(0xFF2C2622)
+
+@Composable
+private fun MasaustuKasaSekmeleri(sekme: Int, sepetAdet: Int, gelenAdet: Int, durum: JSONObject, sec: (Int) -> Unit) {
+    val masaDolu = durum.optJSONArray("tables").nesneler().count { it.optInt("order_id") > 0 }
+    val paket = durum.optJSONArray("deliveries").nesneler().size + durum.optJSONArray("takeaways").nesneler().size
+    val sekmeler = listOf(
+        Triple(Icons.Filled.PointOfSale, "Satış", sepetAdet),
+        Triple(Icons.Filled.TableRestaurant, "Masalar", masaDolu),
+        Triple(Icons.Filled.DeliveryDining, "Paket · Al götür", paket),
+        Triple(Icons.Filled.Inbox, "Gelen siparişler", gelenAdet),
+        Triple(Icons.Filled.ReceiptLong, "Bugünkü satışlar", 0),
+    )
+    Row(
+        Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
+        sekmeler.forEachIndexed { i, (ikon, ad, sayi) ->
+            val secili = sekme == i
+            val vurgu = i == 3 && sayi > 0
+            Row(
+                Modifier.height(48.dp).clip(RoundedCornerShape(12.dp))
+                    .background(if (secili) Koyu else if (vurgu) KirmiziAcik else Color(0xFFF5F2ED))
+                    .clickable { sec(i) }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(ikon, null, tint = if (secili) Color(0xFFFDBA74) else if (vurgu) Kirmizi else Soluk, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(ad, fontWeight = if (secili) FontWeight.Bold else FontWeight.SemiBold, fontSize = 14.sp, color = if (secili) Color.White else Murekkep)
+                if (sayi > 0) {
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.heightIn(min = 22.dp).widthIn(min = 22.dp).background(if (vurgu) Kirmizi else Turuncu, RoundedCornerShape(11.dp)).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                        Text(sayi.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+    HorizontalDivider(color = Cizgi)
+}
+
+@Composable
+private fun SatisMasaustu(
+    v: KasaVeri, ad: Adisyon, tukenen: Set<Int>, urunler: List<JSONObject>,
+    kat: Int, katSec: (Int) -> Unit, ara: String, araDegis: (String) -> Unit,
+    ekle: (JSONObject) -> Unit, tukendiDegis: (JSONObject) -> Unit,
+    sepet: @Composable () -> Unit,
+) {
+    Row(Modifier.fillMaxSize()) {
+        // Sol: kategori rayı
+        LazyColumn(
+            Modifier.width(220.dp).fillMaxHeight().background(KasaRay),
+            contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            item { Text("KATEGORİLER", color = Color(0xFFA8A29E), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp)) }
+            item { KategoriSatiri("Tüm ürünler", v.urunler.size, Turuncu, kat == 0) { katSec(0) } }
+            items(v.kategoriler, key = { it.optInt("id") }) { c ->
+                val id = c.optInt("id")
+                KategoriSatiri(c.optString("name"), v.urunler.count { it.optInt("category_id") == id }, renkCoz(c.optString("color"), Turuncu), kat == id) { katSec(id) }
+            }
+        }
+        // Orta: sipariş tipi + arama + ürün ızgarası
+        Column(Modifier.weight(1f).fillMaxHeight().background(Zemin)) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (ad.id == 0) {
+                    listOf(Triple("takeaway", Icons.Filled.ShoppingBag, "Al götür"), Triple("table", Icons.Filled.TableRestaurant, "Masa"), Triple("delivery", Icons.Filled.DeliveryDining, "Paket")).forEach { (t, ikon, etiket) ->
+                        val secili = ad.tip == t
+                        Row(
+                            Modifier.padding(end = 8.dp).height(50.dp).clip(RoundedCornerShape(12.dp))
+                                .background(if (secili) Turuncu else Color.White)
+                                .border(1.dp, if (secili) Turuncu else Cizgi, RoundedCornerShape(12.dp))
+                                .clickable { if (t != "table") { ad.masaId = 0; ad.masaAd = "" }; ad.tipDegis(t, v) }
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(ikon, null, tint = if (secili) Color.White else Soluk, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(etiket + if (t == "table" && ad.masaAd.isNotEmpty()) " · " + ad.masaAd else "", fontWeight = FontWeight.Bold, color = if (secili) Color.White else Murekkep)
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+                OutlinedTextField(ara, araDegis, placeholder = { Text("Ürün ara veya barkod okut") }, singleLine = true, leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    trailingIcon = { if (ara.isNotEmpty()) IconButton(onClick = { araDegis("") }) { Icon(Icons.Filled.Close, "Temizle") } },
+                    shape = RoundedCornerShape(12.dp), colors = alanRenkleri(), modifier = Modifier.weight(1f).heightIn(min = 50.dp))
+            }
+            if (ad.id == 0 && ad.tip == "table" && ad.masaId == 0) Text("Masalar sekmesinden bir masa seçin.", color = Sari, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 18.dp))
+            if (ad.tip == "delivery") Box(Modifier.padding(horizontal = 16.dp)) { MusteriAlani(v, ad) }
+            if (urunler.isEmpty()) BosKutu(if (ara.isNotBlank()) "“$ara” ile eşleşen ürün yok." else "Bu kategoride ürün yok.")
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(168.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)
+            ) {
+                gridItems(urunler, key = { it.optInt("id") }) { p ->
+                    UrunKarti(v, ad, p, p.optInt("id") in tukenen, { ekle(p) }, { tukendiDegis(p) })
+                }
+            }
+        }
+        // Sağ: adisyon
+        Box(Modifier.width(400.dp).fillMaxHeight().background(Color.White).drawBehind {
+            drawLine(Cizgi, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 1.5f)
+        }) { sepet() }
+    }
+}
+
+@Composable
+private fun KategoriSatiri(ad: String, adet: Int, renk: Color, secili: Boolean, tikla: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(12.dp))
+            .background(if (secili) Turuncu else KasaRay2).clickable(onClick = tikla).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(width = 5.dp, height = 26.dp).background(if (secili) Color.White else renk, RoundedCornerShape(3.dp)))
+        Spacer(Modifier.width(12.dp))
+        Text(ad, color = Color.White, fontWeight = if (secili) FontWeight.Bold else FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp, modifier = Modifier.weight(1f))
+        Text(adet.toString(), color = if (secili) Color.White else Color(0xFFA8A29E), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun UrunKarti(v: KasaVeri, ad: Adisyon, p: JSONObject, yok: Boolean, tikla: () -> Unit, uzun: () -> Unit) {
+    val renk = renkCoz(v.katRenk[p.optInt("category_id")], Turuncu)
+    val sepette = ad.kalemler.filter { it.urunId == p.optInt("id") }.sumOf { it.adet }
+    val gorsel = p.optString("image").takeIf { it.isNotBlank() && it != "null" }?.let { if (it.startsWith("http")) it else Api.sunucu + it.trimStart('/') }
+    val sekil = RoundedCornerShape(16.dp)
+    Box(
+        Modifier.height(if (gorsel != null) 176.dp else 124.dp).clip(sekil)
+            .background(if (yok) Color(0xFFF1EFEC) else Color.White)
+            .border(if (sepette > 0) 2.5.dp else 1.dp, if (sepette > 0) Turuncu else Cizgi, sekil)
+            .combinedClickable(onClick = { if (!yok) tikla() }, onLongClick = uzun)
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            if (gorsel != null) Box(Modifier.fillMaxWidth().height(84.dp).background(renk.copy(alpha = 0.12f))) {
+                UzakResim(gorsel, Modifier.fillMaxSize(), ContentScale.Crop)
+            } else Box(Modifier.fillMaxWidth().height(6.dp).background(if (yok) Cizgi else renk))
+            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Text(p.optString("name"), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (yok) Soluk else Murekkep)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (yok) "TÜKENDİ" else tl(v.fiyat(p, ad.tip)), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = if (yok) Kirmizi else Color(0xFF9A3412), modifier = Modifier.weight(1f))
+                    if (!yok && ((p.optJSONArray("groups")?.length() ?: 0) > 0)) Icon(Icons.Filled.Tune, "Seçenekli", tint = Soluk, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+        if (sepette > 0) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(28.dp).background(Turuncu, CircleShape).border(2.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
+            Text(sepette.toInt().toString(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+@Composable
+private fun MasaustuSepetAlti(ad: Adisyon, kaydet: () -> Unit, odeme: () -> Unit, iptal: () -> Unit, mutfak: () -> Unit) {
+    val bos = ad.kalemler.isEmpty() || (ad.tip == "table" && ad.masaId == 0)
+    Column(Modifier.fillMaxWidth().background(KasaRay).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text("TOPLAM", color = Color(0xFFA8A29E), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("${ad.adet} ürün", color = Color(0xFFD6D3D1), fontSize = 13.sp)
+            }
+            Text(tl(ad.ara), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (ad.tip != "takeaway" || ad.id > 0) Button(
+                onClick = kaydet, enabled = !bos, modifier = Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = KasaRay2, contentColor = Color.White, disabledContainerColor = KasaRay2, disabledContentColor = Color(0xFF78716C))
+            ) {
+                Icon(Icons.Filled.Save, null); Spacer(Modifier.width(8.dp))
+                Text(if (ad.id > 0) "Güncelle" else "Kaydet", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            Button(
+                onClick = odeme, enabled = !bos, modifier = Modifier.weight(1.5f).height(64.dp), shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A), disabledContainerColor = KasaRay2, disabledContentColor = Color(0xFF78716C))
+            ) {
+                Icon(Icons.Filled.Payments, null); Spacer(Modifier.width(10.dp))
+                Text("ÖDEME AL", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            }
+        }
+        if (ad.id > 0) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = mutfak, modifier = Modifier.weight(1f).height(44.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, KasaRay2)) {
+                Text("Mutfak fişi", color = Color(0xFF93C5FD), fontWeight = FontWeight.SemiBold)
+            }
+            OutlinedButton(onClick = iptal, modifier = Modifier.weight(1f).height(44.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, KasaRay2)) {
+                Text("Adisyonu iptal et", color = Color(0xFFFCA5A5), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
 }

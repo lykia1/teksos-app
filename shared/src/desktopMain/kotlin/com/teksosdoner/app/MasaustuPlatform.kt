@@ -32,6 +32,19 @@ import java.util.prefs.Preferences
 class MasaustuPlatform(override val surum: String) : Platform {
     override val ad = "Windows"
     override val telefon = false
+    override val yaziTipi: androidx.compose.ui.text.font.FontFamily? by lazy {
+        runCatching {
+            fun yt(dosya: String, kalinlik: androidx.compose.ui.text.font.FontWeight) =
+                androidx.compose.ui.text.platform.Font("Inter-$dosya", javaClass.getResourceAsStream("/fonts/Inter-$dosya.ttf")!!.readBytes(), kalinlik)
+            androidx.compose.ui.text.font.FontFamily(
+                yt("Regular", androidx.compose.ui.text.font.FontWeight.Normal),
+                yt("Medium", androidx.compose.ui.text.font.FontWeight.Medium),
+                yt("SemiBold", androidx.compose.ui.text.font.FontWeight.SemiBold),
+                yt("Bold", androidx.compose.ui.text.font.FontWeight.Bold),
+                yt("ExtraBold", androidx.compose.ui.text.font.FontWeight.ExtraBold),
+            )
+        }.getOrNull()
+    }
     private val kapsam = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val depo: Depo = object : Depo {

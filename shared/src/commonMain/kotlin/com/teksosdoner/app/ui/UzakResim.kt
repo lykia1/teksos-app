@@ -28,7 +28,7 @@ object ResimYukleyici {
             }.getOrNull()
         }?.also {
             bellek[url] = it
-            if (bellek.size > 24) bellek.remove(bellek.keys.first())
+            if (bellek.size > (if (os.telefon) 24 else 400)) bellek.remove(bellek.keys.first())
         }
     }
 }

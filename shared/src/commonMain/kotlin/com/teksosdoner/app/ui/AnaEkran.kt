@@ -186,7 +186,10 @@ fun AnaEkran() {
         }
     }
     if (!os.telefon) {
-        LaunchedEffect(nav) { Gezgin.git = { r -> nav.navigate(r) { launchSingleTop = true } } }
+        LaunchedEffect(nav) {
+            Gezgin.git = { r -> nav.navigate(r) { launchSingleTop = true } }
+            Gezgin.anaEkran = { nav.navigate("baslangic") { popUpTo(nav.graph.findStartDestination().id); launchSingleTop = true } }
+        }
         MasaustuDuzen(rota = rota, anaEkran = {
             nav.navigate("baslangic") {
                 popUpTo(nav.graph.findStartDestination().id)

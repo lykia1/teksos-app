@@ -14,6 +14,8 @@ interface Platform {
     val ad: String
     /** Telefon mu (kamera, konum, bildirim izni var mı)? Bilgisayar sürümünde false */
     val telefon: Boolean get() = true
+    /** Programa gömülü yazı tipi (bilgisayarda Inter); null ise sistemin yazı tipi */
+    val yaziTipi: androidx.compose.ui.text.font.FontFamily? get() = null
     /** Uygulama sürümü, ör. "3.2.0 (24)" */
     val surum: String
     /** Kalıcı küçük ayarlar */
