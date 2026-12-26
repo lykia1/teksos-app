@@ -113,7 +113,8 @@ fun AnaEkran() {
         }
     }
     val icerik: @Composable (Modifier) -> Unit = { m ->
-        NavHost(nav, startDestination = sekmeler.first().rota, modifier = m) {
+        NavHost(nav, startDestination = if (os.telefon) sekmeler.first().rota else "baslangic", modifier = m) {
+            composable("baslangic") { MasaustuAnaSayfa(ac = { r -> menuAc(r, "", "") }) }
             composable("patron") { PatronEkrani() }
             composable("siparisler") { SiparislerEkrani(ac = { nav.navigate("siparis/$it") }) }
             composable("siparis/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
