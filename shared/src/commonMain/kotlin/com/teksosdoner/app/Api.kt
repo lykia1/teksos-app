@@ -103,6 +103,8 @@ object Api {
                 })
             }
             if (!j.optBoolean("ok", false)) {
+                // Sunucu 2.9.31'den itibaren hatalarda da 200 döner; asıl kod "kod" alanındadır
+                val kod = j.optInt("kod", kod)
                 if (kod == 401 && Oturum.anahtar != null && rota != "giris" && rota != "giris_kod") {
                     withContext(Dispatchers.Main) { Oturum.cikis() }
                 }
