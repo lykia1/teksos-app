@@ -11,6 +11,9 @@ plugins {
 }
 
 val surum = rootProject.file("surum.txt").readText().trim()
+// Derleme numarası (GitHub'da her derlemede artar): otomatik güncelleme ve kurulum sürümü için
+val derleme = (findProperty("derleme") as String?)?.toIntOrNull() ?: 0
+val kurulumSurumu = surum.split(".").let { "${it[0]}.${it.getOrElse(1) { "0" }}.$derleme" }
 
 
 dependencies {
@@ -21,11 +24,11 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "com.teksosdoner.app.MainKt"
-        jvmArgs += listOf("-Dteksos.surum=$surum", "-Dfile.encoding=UTF-8")
+        jvmArgs += listOf("-Dteksos.surum=$surum (PC $derleme)", "-Dteksos.derleme=$derleme", "-Dfile.encoding=UTF-8")
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
             packageName = "Teksos"
-            packageVersion = surum
+            packageVersion = kurulumSurumu
             description = "Teksos Döner kasa ve yönetim programı"
             vendor = "Teksos Döner"
             copyright = "2026 Teksos Döner"

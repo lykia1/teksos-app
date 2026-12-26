@@ -30,9 +30,10 @@ jobs:
           set -o pipefail
           SURUM=$(cat surum.txt | tr -d '[:space:]')
           echo "SURUM=$SURUM" >> $GITHUB_ENV
-          gradle :desktopApp:packageMsi --no-daemon --stacktrace --console=plain 2>&1 | tee derleme.log
+          gradle :desktopApp:packageMsi -Pderleme=${{ github.run_number }} --no-daemon --stacktrace --console=plain 2>&1 | tee derleme.log
           MSI=$(ls desktopApp/build/compose/binaries/main/msi/*.msi | head -1)
           cp "$MSI" Teksos-Kurulum.msi
+          echo "${{ github.run_number }}" > derleme.txt
           ls -la Teksos-Kurulum.msi
 
       - name: Indirme sayfasina koy (pc-son)
@@ -41,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete pc-son -y --cleanup-tag 2>/dev/null || true
-          gh release create pc-son Teksos-Kurulum.msi \
+          gh release create pc-son Teksos-Kurulum.msi derleme.txt \
             --title "Teksos Döner — Bilgisayar ${SURUM}" \
             --notes "Windows kurulum dosyası (sürüm ${SURUM}, derleme ${{ github.run_number }}). İndirip çift tıklayın." \
             --target ${{ github.sha }} --latest=false
