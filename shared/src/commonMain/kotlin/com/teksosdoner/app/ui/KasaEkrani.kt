@@ -208,7 +208,7 @@ fun KasaEkrani(geri: (() -> Unit)?, siparisAc: (Int) -> Unit) {
     Ekran("Kasa", altBaslik = when {
         ad.id > 0 -> TipAd[ad.tip] + (if (ad.masaAd.isNotEmpty()) " · " + ad.masaAd else "") + " · #" + ad.no
         else -> kasaDurum?.optJSONObject("session")?.let { "Kasa açık · beklenen nakit " + tl(it.optDouble("expected")) } ?: "Yeni satış"
-    }, geri = geri, eylemler = {
+    }, geri = geri, tamGenislik = true, eylemler = {
         if (gelen.isNotEmpty()) BadgedBox(badge = { Badge { Text(gelen.size.toString()) } }, modifier = Modifier.padding(end = 8.dp).clickable { sekme = 3 }) {
             Icon(Icons.Filled.Inbox, "Gelen siparişler")
         }

@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.runtime.LaunchedEffect
@@ -72,10 +74,11 @@ fun Ekran(
     altBaslik: String? = null,
     geri: (() -> Unit)? = null,
     eylemler: @Composable RowScope.() -> Unit = {},
+    tamGenislik: Boolean = false,
     icerik: @Composable () -> Unit,
 ) {
     if (!os.telefon) {
-        MasaustuBaslik(baslik, altBaslik, geri, eylemler, icerik)
+        MasaustuBaslik(baslik, altBaslik, geri, eylemler, tamGenislik, icerik)
         return
     }
     Scaffold(
@@ -253,6 +256,7 @@ private fun MasaustuBaslik(
     altBaslik: String?,
     geri: (() -> Unit)?,
     eylemler: @Composable RowScope.() -> Unit,
+    tamGenislik: Boolean,
     icerik: @Composable () -> Unit,
 ) {
     val ben by Oturum.ben.collectAsState()
@@ -298,6 +302,9 @@ private fun MasaustuBaslik(
                 Text(ben?.optString("ad").orEmpty(), fontSize = 12.sp, color = Soluk, maxLines = 1)
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) { icerik() }
+        // Telefon düzenindeki ekranlar geniş monitörde aşırı yayılmasın: ortada, en fazla 1240dp
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            Box(if (tamGenislik) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 1240.dp).fillMaxWidth()) { icerik() }
+        }
     }
 }

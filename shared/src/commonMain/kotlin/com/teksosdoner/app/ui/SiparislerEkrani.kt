@@ -149,7 +149,7 @@ fun SiparislerEkrani(ac: (Int) -> Unit) {
         tarihSec("Gün seçin") { ozelTarih = it; aralik = "ozel" }
     }
 
-    Ekran("Siparişler", altBaslik = ozet?.let { "$donem · ${it.optInt("adet")} kayıt · ödenen ${tl(it.optDouble("ciro"))}" }, eylemler = {
+    Ekran("Siparişler", altBaslik = ozet?.let { "$donem · ${it.optInt("adet")} kayıt · ödenen ${tl(it.optDouble("ciro"))}" }, tamGenislik = true, eylemler = {
         IconButton(onClick = { kapsam.launch { yenileniyor = true; yukle(1); yenileniyor = false } }) { Icon(Icons.Filled.Refresh, "Yenile") }
     }) {
         if (!os.telefon) {
@@ -157,22 +157,24 @@ fun SiparislerEkrani(ac: (Int) -> Unit) {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     // Filtre çubuğu
-                    Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Segment(listOf("bugun" to "Bugün", "dun" to "Dün", "hafta" to "Bu hafta", "ay" to "Bu ay"), aralik) { aralik = it }
-                        Cip(aralik == "ozel", if (aralik == "ozel") kisaTarih(ozelTarih) else "Tarih seç") { gunSec() }
-                        Spacer(Modifier.width(8.dp))
-                        Segment(listOf("" to "Tümü", "paid" to "Ödenen", "open" to "Açık", "cancelled" to "İptal"), durum) { durum = it }
-                        Spacer(Modifier.width(8.dp))
-                        Segment(listOf("" to "Her tür", "table" to "Masa", "takeaway" to "Al götür", "delivery" to "Paket"), tip) { tip = it }
-                        Spacer(Modifier.weight(1f))
-                        OutlinedTextField(
-                            ara, { ara = it }, placeholder = { Text("Sipariş no, müşteri, telefon") }, singleLine = true,
-                            leadingIcon = { Icon(Icons.Filled.Search, null) },
-                            trailingIcon = { if (ara.isNotEmpty()) IconButton(onClick = { ara = "" }) { Icon(Icons.Filled.Clear, "Temizle") } },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Turuncu, unfocusedContainerColor = Color.White, focusedContainerColor = Color.White),
-                            modifier = Modifier.widthIn(min = 220.dp, max = 320.dp)
-                        )
+                    Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Segment(listOf("bugun" to "Bugün", "dun" to "Dün", "hafta" to "Bu hafta", "ay" to "Bu ay"), aralik) { aralik = it }
+                            Cip(aralik == "ozel", if (aralik == "ozel") kisaTarih(ozelTarih) else "Tarih seç") { gunSec() }
+                            Spacer(Modifier.width(4.dp))
+                            OutlinedTextField(
+                                ara, { ara = it }, placeholder = { Text("Sipariş no, müşteri, telefon", maxLines = 1) }, singleLine = true,
+                                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                                trailingIcon = { if (ara.isNotEmpty()) IconButton(onClick = { ara = "" }) { Icon(Icons.Filled.Clear, "Temizle") } },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Turuncu, unfocusedContainerColor = Color.White, focusedContainerColor = Color.White),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Segment(listOf("" to "Tüm durumlar", "paid" to "Ödenen", "open" to "Açık", "cancelled" to "İptal"), durum) { durum = it }
+                            Segment(listOf("" to "Her tür", "table" to "Masa", "takeaway" to "Al götür", "delivery" to "Paket"), tip) { tip = it }
+                        }
                     }
                     HorizontalDivider(color = Cizgi)
                     // Özet kutuları
@@ -200,7 +202,7 @@ fun SiparislerEkrani(ac: (Int) -> Unit) {
                     }
                 }
                 // Sağ: detay paneli
-                Box(Modifier.width(440.dp).fillMaxHeight().background(Zemin).drawBehind {
+                Box(Modifier.width(400.dp).fillMaxHeight().background(Zemin).drawBehind {
                     drawLine(Cizgi, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 1.5f)
                 }) {
                     if (secili == 0) Column(Modifier.fillMaxSize().padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
