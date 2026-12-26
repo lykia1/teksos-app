@@ -4,6 +4,21 @@ package com.teksosdoner.app.ui
 
 import com.teksosdoner.app.*
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -137,6 +152,66 @@ fun SiparislerEkrani(ac: (Int) -> Unit) {
     Ekran("Siparişler", altBaslik = ozet?.let { "$donem · ${it.optInt("adet")} kayıt · ödenen ${tl(it.optDouble("ciro"))}" }, eylemler = {
         IconButton(onClick = { kapsam.launch { yenileniyor = true; yukle(1); yenileniyor = false } }) { Icon(Icons.Filled.Refresh, "Yenile") }
     }) {
+        if (!os.telefon) {
+            var secili by remember { mutableIntStateOf(0) }
+            Row(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    // Filtre çubuğu
+                    Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Segment(listOf("bugun" to "Bugün", "dun" to "Dün", "hafta" to "Bu hafta", "ay" to "Bu ay"), aralik) { aralik = it }
+                        Cip(aralik == "ozel", if (aralik == "ozel") kisaTarih(ozelTarih) else "Tarih seç") { gunSec() }
+                        Spacer(Modifier.width(8.dp))
+                        Segment(listOf("" to "Tümü", "paid" to "Ödenen", "open" to "Açık", "cancelled" to "İptal"), durum) { durum = it }
+                        Spacer(Modifier.width(8.dp))
+                        Segment(listOf("" to "Her tür", "table" to "Masa", "takeaway" to "Al götür", "delivery" to "Paket"), tip) { tip = it }
+                        Spacer(Modifier.weight(1f))
+                        OutlinedTextField(
+                            ara, { ara = it }, placeholder = { Text("Sipariş no, müşteri, telefon") }, singleLine = true,
+                            leadingIcon = { Icon(Icons.Filled.Search, null) },
+                            trailingIcon = { if (ara.isNotEmpty()) IconButton(onClick = { ara = "" }) { Icon(Icons.Filled.Clear, "Temizle") } },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Turuncu, unfocusedContainerColor = Color.White, focusedContainerColor = Color.White),
+                            modifier = Modifier.widthIn(min = 220.dp, max = 320.dp)
+                        )
+                    }
+                    HorizontalDivider(color = Cizgi)
+                    // Özet kutuları
+                    ozet?.let { z ->
+                        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            OzetKutu("Dönem", donem, Modifier.weight(1f))
+                            OzetKutu("Kayıt", z.optInt("adet").toString(), Modifier.weight(1f))
+                            OzetKutu("Ödenen ciro", tl(z.optDouble("ciro")), Modifier.weight(1f), vurgu = true)
+                        }
+                    }
+                    // Tablo
+                    Column(Modifier.weight(1f).fillMaxWidth().padding(20.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, Cizgi, RoundedCornerShape(16.dp))) {
+                        TabloBaslik()
+                        when {
+                            yukleniyor && liste.isEmpty() -> Yukleniyor()
+                            hata != null && liste.isEmpty() -> Box(Modifier.padding(16.dp)) { BosKutu("⚠ " + hata!!) }
+                            liste.isEmpty() -> Box(Modifier.padding(16.dp)) { BosKutu("Bu filtrelerle sipariş bulunamadı.") }
+                            else -> LazyColumn(Modifier.fillMaxSize()) {
+                                items(liste, key = { it.optInt("id") }) { o -> TabloSatir(o, o.optInt("id") == secili) { secili = o.optInt("id") } }
+                                if (devam) item {
+                                    TextButton(onClick = { kapsam.launch { yukle(sayfa + 1) } }, modifier = Modifier.fillMaxWidth().padding(8.dp)) { Text("Daha fazla göster", color = Turuncu, fontWeight = FontWeight.Bold) }
+                                }
+                            }
+                        }
+                    }
+                }
+                // Sağ: detay paneli
+                Box(Modifier.width(440.dp).fillMaxHeight().background(Zemin).drawBehind {
+                    drawLine(Cizgi, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 1.5f)
+                }) {
+                    if (secili == 0) Column(Modifier.fillMaxSize().padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Icon(Icons.Filled.ReceiptLong, null, tint = Cizgi, modifier = Modifier.size(72.dp))
+                        Spacer(Modifier.height(12.dp))
+                        Text("Ayrıntı için soldan bir sipariş seçin", color = Soluk, textAlign = TextAlign.Center)
+                    } else SiparisDetayPaneli(secili, ac)
+                }
+            }
+            return@Ekran
+        }
         PullToRefreshBox(isRefreshing = yenileniyor, onRefresh = { kapsam.launch { yenileniyor = true; yukle(1); yenileniyor = false } }, modifier = Modifier.fillMaxSize()) {
             LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
                 item {
@@ -228,79 +303,183 @@ fun SiparisDetay(id: Int, geri: () -> Unit) {
         when {
             o == null && hata != null -> HataKutusu(hata!!) { kapsam.launch { yukle() } }
             o == null -> Yukleniyor()
-            else -> LazyColumn(contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
-                item {
-                    Kart {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(tl(o.optDouble("toplam")), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                            DurumRozet(o.optString("durum"))
-                        }
-                        Ayrac()
-                        BilgiSatir("Tür", tipAdi(o.optString("tip")))
-                        if (o.optString("masa").isNotEmpty()) BilgiSatir("Masa", o.optString("masa"))
-                        if (o.optString("kanal").isNotEmpty()) BilgiSatir("Kanal", o.optString("kanal"))
-                        BilgiSatir("Açılış", tarihSaat(o.optString("acilis")))
-                        BilgiSatir("Kapanış", tarihSaat(o.optString("kapanis")))
-                        if (o.optString("kasiyer").isNotEmpty()) BilgiSatir("Kasiyer", o.optString("kasiyer"))
-                        if (o.optString("iptal_nedeni").isNotEmpty()) BilgiSatir("İptal nedeni", o.optString("iptal_nedeni"), renk = Kirmizi)
-                        if (o.optString("not").isNotEmpty()) Text("📝 " + o.optString("not"), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+            else -> SiparisDetayListe(o)
+        }
+    }
+}
+
+@Composable
+private fun SiparisDetayListe(o: JSONObject) {
+    LazyColumn(contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+        item {
+            Kart {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tl(o.optDouble("toplam")), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                    DurumRozet(o.optString("durum"))
+                }
+                Ayrac()
+                BilgiSatir("Tür", tipAdi(o.optString("tip")))
+                if (o.optString("masa").isNotEmpty()) BilgiSatir("Masa", o.optString("masa"))
+                if (o.optString("kanal").isNotEmpty()) BilgiSatir("Kanal", o.optString("kanal"))
+                BilgiSatir("Açılış", tarihSaat(o.optString("acilis")))
+                BilgiSatir("Kapanış", tarihSaat(o.optString("kapanis")))
+                if (o.optString("kasiyer").isNotEmpty()) BilgiSatir("Kasiyer", o.optString("kasiyer"))
+                if (o.optString("iptal_nedeni").isNotEmpty()) BilgiSatir("İptal nedeni", o.optString("iptal_nedeni"), renk = Kirmizi)
+                if (o.optString("not").isNotEmpty()) Text("📝 " + o.optString("not"), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
+        if (o.optString("musteri").isNotEmpty() || o.optString("telefon").isNotEmpty() || o.optString("adres").isNotEmpty()) item {
+            Kart {
+                BolumBaslik("Müşteri")
+                if (o.optString("musteri").isNotEmpty()) Text(o.optString("musteri"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                if (o.optString("telefon").isNotEmpty()) Text(o.optString("telefon"), color = Soluk)
+                if (o.optString("adres").isNotEmpty()) Text(o.optString("adres"), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val tel = o.optString("telefon").filter { it.isDigit() }
+                    if (tel.isNotEmpty()) OutlinedButton(onClick = { os.telefonAra(tel) }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.Call, null, tint = Turuncu); Spacer(Modifier.width(6.dp)); Text("Ara", color = Murekkep)
+                    }
+                    val hedef = if (!o.isNull("lat")) "${o.optDouble("lat")},${o.optDouble("lng")}" else o.optString("adres")
+                    if (hedef.isNotBlank()) OutlinedButton(onClick = { os.haritaAc(hedef) }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.Place, null, tint = Turuncu); Spacer(Modifier.width(6.dp)); Text("Yol tarifi", color = Murekkep)
                     }
                 }
-                if (o.optString("musteri").isNotEmpty() || o.optString("telefon").isNotEmpty() || o.optString("adres").isNotEmpty()) item {
-                    Kart {
-                        BolumBaslik("Müşteri")
-                        if (o.optString("musteri").isNotEmpty()) Text(o.optString("musteri"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        if (o.optString("telefon").isNotEmpty()) Text(o.optString("telefon"), color = Soluk)
-                        if (o.optString("adres").isNotEmpty()) Text(o.optString("adres"), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val tel = o.optString("telefon").filter { it.isDigit() }
-                            if (tel.isNotEmpty()) OutlinedButton(onClick = { os.telefonAra(tel) }, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Filled.Call, null, tint = Turuncu); Spacer(Modifier.width(6.dp)); Text("Ara", color = Murekkep)
-                            }
-                            val hedef = if (!o.isNull("lat")) "${o.optDouble("lat")},${o.optDouble("lng")}" else o.optString("adres")
-                            if (hedef.isNotBlank()) OutlinedButton(onClick = { os.haritaAc(hedef) }, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Filled.Place, null, tint = Turuncu); Spacer(Modifier.width(6.dp)); Text("Yol tarifi", color = Murekkep)
-                            }
+            }
+        }
+        item {
+            Kart {
+                BolumBaslik("Ürünler")
+                o.optJSONArray("kalemler").nesneler().forEach { k ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        val adet = k.optDouble("adet").let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }
+                        Text("${adet}×", color = Turuncu, fontWeight = FontWeight.Bold, modifier = Modifier.width(36.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(k.optString("ad"), fontWeight = FontWeight.SemiBold)
+                            val ek = (k.optJSONArray("secenek").metinler().filter { it.isNotBlank() }.map { "+ $it" } +
+                                k.optJSONArray("cikar").metinler().filter { it.isNotBlank() }.map { "− $it" }).joinToString(", ")
+                            if (ek.isNotEmpty()) Text(ek, color = Soluk, fontSize = 12.sp)
+                            if (k.optString("not").isNotEmpty()) Text("📝 " + k.optString("not"), color = Soluk, fontSize = 12.sp)
                         }
+                        Text(tl(k.optDouble("tutar")), fontWeight = FontWeight.SemiBold)
                     }
                 }
-                item {
-                    Kart {
-                        BolumBaslik("Ürünler")
-                        o.optJSONArray("kalemler").nesneler().forEach { k ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                                val adet = k.optDouble("adet").let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }
-                                Text("${adet}×", color = Turuncu, fontWeight = FontWeight.Bold, modifier = Modifier.width(36.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(k.optString("ad"), fontWeight = FontWeight.SemiBold)
-                                    val ek = (k.optJSONArray("secenek").metinler().filter { it.isNotBlank() }.map { "+ $it" } +
-                                        k.optJSONArray("cikar").metinler().filter { it.isNotBlank() }.map { "− $it" }).joinToString(", ")
-                                    if (ek.isNotEmpty()) Text(ek, color = Soluk, fontSize = 12.sp)
-                                    if (k.optString("not").isNotEmpty()) Text("📝 " + k.optString("not"), color = Soluk, fontSize = 12.sp)
-                                }
-                                Text(tl(k.optDouble("tutar")), fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                        Ayrac()
-                        BilgiSatir("Ara toplam", tl(o.optDouble("ara_toplam")))
-                        if (o.optDouble("indirim") > 0) BilgiSatir("İndirim", "−" + tl(o.optDouble("indirim")), renk = Kirmizi)
-                        BilgiSatir("KDV (dahil)", tl(o.optDouble("kdv")))
-                        BilgiSatir("Toplam", tl(o.optDouble("toplam")), kalin = true)
-                    }
-                }
-                val odemeler = o.optJSONArray("odemeler").nesneler()
-                if (odemeler.isNotEmpty()) item {
-                    Kart {
-                        BolumBaslik("Ödemeler")
-                        odemeler.forEach { p ->
-                            BilgiSatir(p.optString("ad"), tl(p.optDouble("tutar")), alt = if (p.optDouble("komisyon") > 0) "Komisyon " + tl(p.optDouble("komisyon")) else null)
-                        }
-                    }
+                Ayrac()
+                BilgiSatir("Ara toplam", tl(o.optDouble("ara_toplam")))
+                if (o.optDouble("indirim") > 0) BilgiSatir("İndirim", "−" + tl(o.optDouble("indirim")), renk = Kirmizi)
+                BilgiSatir("KDV (dahil)", tl(o.optDouble("kdv")))
+                BilgiSatir("Toplam", tl(o.optDouble("toplam")), kalin = true)
+            }
+        }
+        val odemeler = o.optJSONArray("odemeler").nesneler()
+        if (odemeler.isNotEmpty()) item {
+            Kart {
+                BolumBaslik("Ödemeler")
+                odemeler.forEach { p ->
+                    BilgiSatir(p.optString("ad"), tl(p.optDouble("tutar")), alt = if (p.optDouble("komisyon") > 0) "Komisyon " + tl(p.optDouble("komisyon")) else null)
                 }
             }
         }
     }
 }
 
+/* ---------- Bilgisayar: tablo + yan detay ---------- */
 
+@Composable
+private fun Segment(secenekler: List<Pair<String, String>>, secili: String, sec: (String) -> Unit) {
+    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFFF1EDE7)).padding(3.dp)) {
+        secenekler.forEach { (k, ad) ->
+            val s = secili == k
+            Box(
+                Modifier.clip(RoundedCornerShape(8.dp)).background(if (s) Color.White else Color.Transparent).clickable { sec(k) }.padding(horizontal = 12.dp, vertical = 8.dp)
+            ) { Text(ad, fontSize = 13.sp, fontWeight = if (s) FontWeight.Bold else FontWeight.Medium, color = if (s) Murekkep else Soluk) }
+        }
+    }
+}
+
+@Composable
+private fun OzetKutu(baslik: String, deger: String, modifier: Modifier, vurgu: Boolean = false) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(if (vurgu) Koyu else Color.White).border(1.dp, if (vurgu) Koyu else Cizgi, RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 14.dp)) {
+        Text(baslik, color = if (vurgu) Color(0xFFD6D3D1) else Soluk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(deger, color = if (vurgu) Color.White else Murekkep, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    }
+}
+
+private val SutunTur = 130.dp
+private val SutunNo = 130.dp
+private val SutunSaat = 70.dp
+private val SutunTutar = 120.dp
+private val SutunDurum = 110.dp
+
+@Composable
+private fun B(t: String, m: Modifier, son: Boolean = false) =
+    Text(t, modifier = m, color = Soluk, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, textAlign = if (son) TextAlign.End else TextAlign.Start)
+
+@Composable
+private fun TabloBaslik() {
+    Row(Modifier.fillMaxWidth().background(Color(0xFFFAF8F5)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        B("TÜR", Modifier.width(SutunTur)); B("SİPARİŞ NO", Modifier.width(SutunNo)); B("SAAT", Modifier.width(SutunSaat))
+        B("MASA / MÜŞTERİ", Modifier.weight(1f)); B("ÖDEME", Modifier.weight(0.8f))
+        B("TUTAR", Modifier.width(SutunTutar), son = true); Spacer(Modifier.width(16.dp)); B("DURUM", Modifier.width(SutunDurum))
+    }
+    HorizontalDivider(color = Cizgi)
+}
+
+@Composable
+private fun TabloSatir(o: JSONObject, secili: Boolean, tikla: () -> Unit) {
+    val iptal = o.optString("durum") == "cancelled"
+    val renk = when (o.optString("tip")) { "table" -> Mavi; "delivery" -> Yesil; else -> Turuncu }
+    Row(
+        Modifier.fillMaxWidth().background(if (secili) TuruncuAcik else Color.White).clickable(onClick = tikla).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(Modifier.width(SutunTur), verticalAlignment = Alignment.CenterVertically) {
+            IkonRozet(when (o.optString("tip")) { "table" -> Icons.Filled.TableRestaurant; "delivery" -> Icons.Filled.DeliveryDining; else -> Icons.Filled.ShoppingBag }, renk, 32)
+            Spacer(Modifier.width(8.dp))
+            Text(tipAdi(o.optString("tip")), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Text(o.optString("no"), Modifier.width(SutunNo), fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+        Text(o.optString("saat"), Modifier.width(SutunSaat), color = Soluk, fontSize = 14.sp)
+        Column(Modifier.weight(1f)) {
+            val ust = listOf(o.optString("masa"), o.optString("musteri")).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { "—" }
+            Text(ust, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val alt = listOf(o.optString("kanal"), o.optString("kurye").takeIf { it.isNotEmpty() }?.let { "Kurye: $it" } ?: "").filter { it.isNotEmpty() }.joinToString(" · ")
+            if (alt.isNotEmpty()) Text(alt, color = Soluk, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text(o.optString("odeme").ifEmpty { "—" }, Modifier.weight(0.8f), color = Soluk, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(tl(o.optDouble("tutar")), Modifier.width(SutunTutar), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, textAlign = TextAlign.End, color = if (iptal) Soluk else Murekkep)
+        Spacer(Modifier.width(16.dp))
+        Box(Modifier.width(SutunDurum)) { DurumRozet(o.optString("durum")) }
+    }
+    HorizontalDivider(color = Color(0xFFF1EDE7))
+}
+
+@Composable
+private fun SiparisDetayPaneli(id: Int, ac: (Int) -> Unit) {
+    val kapsam = rememberCoroutineScope()
+    var s by remember(id) { mutableStateOf<JSONObject?>(null) }
+    var hata by remember(id) { mutableStateOf<String?>(null) }
+    suspend fun yukle() {
+        try { s = Api.get("siparis", mapOf("id" to id.toString())).getJSONObject("siparis"); hata = null } catch (e: ApiHata) { hata = e.message }
+    }
+    LaunchedEffect(id) { yukle() }
+    val o = s
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(o?.optString("no") ?: "Sipariş", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                if (o != null) Text(tipAdi(o.optString("tip")) + " · " + durumAdi(o.optString("durum")), color = Soluk, fontSize = 12.sp)
+            }
+            if (o != null && o.optString("durum") != "cancelled") IconButton(onClick = { os.fisYazdir(id, false) }) { Icon(Icons.Filled.Print, "Fiş yazdır") }
+            IconButton(onClick = { ac(id) }) { Icon(Icons.Filled.OpenInFull, "Tam ekran aç") }
+        }
+        HorizontalDivider(color = Cizgi)
+        Box(Modifier.weight(1f)) {
+            when {
+                o == null && hata != null -> HataKutusu(hata!!) { kapsam.launch { yukle() } }
+                o == null -> Yukleniyor()
+                else -> SiparisDetayListe(o)
+            }
+        }
+    }
+}
