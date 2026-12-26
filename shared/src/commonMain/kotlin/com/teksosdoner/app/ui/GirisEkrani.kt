@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -111,9 +112,10 @@ fun GirisEkrani() {
     }
 
     Box(Modifier.fillMaxSize().background(Koyu)) {
-        Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
+        // Bilgisayarda giriş kutusu ekranın ortasında, dar bir kart olarak durur
+        Column((if (os.telefon) Modifier.fillMaxSize() else Modifier.align(Alignment.Center).widthIn(max = 460.dp).padding(24.dp)).imePadding().verticalScroll(rememberScrollState())) {
             Column(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(top = 56.dp, bottom = 40.dp),
+                Modifier.fillMaxWidth().statusBarsPadding().padding(top = if (os.telefon) 56.dp else 0.dp, bottom = if (os.telefon) 40.dp else 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
@@ -125,8 +127,8 @@ fun GirisEkrani() {
                 Spacer(Modifier.height(16.dp))
                 Text("Yönetim · Kasa · Kurye", color = Color(0xFFD6D3D1), fontSize = 15.sp)
             }
-            Spacer(Modifier.weight(1f))
-            Surface(color = Color.White, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), modifier = Modifier.fillMaxWidth()) {
+            if (os.telefon) Spacer(Modifier.weight(1f))
+            Surface(color = Color.White, shape = if (os.telefon) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (bekleme == null) "Giriş yapın" else "Doğrulama kodu", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                     val alanRenk = OutlinedTextFieldDefaults.colors(focusedBorderColor = Turuncu, focusedLabelColor = Turuncu, cursorColor = Turuncu)
