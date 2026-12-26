@@ -74,14 +74,22 @@ jobs:
         with:
           gradle-version: "8.14.3"
       - name: Derle ve calistir
+        env:
+          TEKSOS_TUR_KULLANICI: ${{ secrets.DEMO_KULLANICI }}
+          TEKSOS_TUR_SIFRE: ${{ secrets.DEMO_SIFRE }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick >/dev/null
           gradle :desktopApp:createDistributable --no-daemon --console=plain 2>&1 | tail -40 > derleme.log
           BIN=$(ls desktopApp/build/compose/binaries/main/app/*/bin/* | head -1)
           Xvfb :99 -screen 0 1400x900x24 & sleep 2
           export DISPLAY=:99
-          "$BIN" > calisma.log 2>&1 &
-          sleep 25
+          if [ -n "$TEKSOS_TUR_KULLANICI" ]; then
+            export TEKSOS_TUR_KLASOR=$PWD/tur
+            timeout 300 "$BIN" > calisma.log 2>&1 || true
+          else
+            "$BIN" > calisma.log 2>&1 &
+            sleep 25
+          fi
           import -window root ekran.png || true
           tail -60 calisma.log >> derleme.log
       - name: Sunucu yanit tanisi
@@ -97,10 +105,10 @@ jobs:
         run: |
           git config user.name "derleme"
           git config user.email "derleme@users.noreply.github.com"
-          mkdir -p /tmp/s && cp ekran.png derleme.log tani.txt /tmp/s/ 2>/dev/null || true
+          mkdir -p /tmp/s && cp -r ekran.png derleme.log tani.txt tur /tmp/s/ 2>/dev/null || true
           git checkout --orphan pc-ekran
           git rm -rf --cached . >/dev/null
           cp /tmp/s/* . 2>/dev/null || true
-          git add -f ekran.png derleme.log tani.txt 2>/dev/null || true
+          git add -f ekran.png derleme.log tani.txt tur 2>/dev/null || true
           git commit -m "PC ekran #${{ github.run_number }}" || true
           git push -f origin pc-ekran

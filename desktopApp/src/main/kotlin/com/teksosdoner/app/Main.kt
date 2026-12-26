@@ -34,7 +34,7 @@ fun main() {
         Thread.currentThread().contextClassLoader.getResourceAsStream("ikon.png")?.use { os.resimCoz(it.readBytes()) }
     }.getOrNull()
     application {
-        val durum = rememberWindowState(placement = WindowPlacement.Maximized, size = DpSize(1280.dp, 800.dp), position = WindowPosition.PlatformDefault)
+        val durum = rememberWindowState(placement = if (Tur.acik) WindowPlacement.Floating else WindowPlacement.Maximized, size = if (Tur.acik) DpSize(1366.dp, 860.dp) else DpSize(1280.dp, 800.dp), position = WindowPosition.PlatformDefault)
         Window(
             onCloseRequest = { Guncelleme.kapanirken(); exitApplication() },
             state = durum,
@@ -42,6 +42,8 @@ fun main() {
             icon = ikon?.let { BitmapPainter(it) },
         ) {
             window.minimumSize = java.awt.Dimension(900, 600)
+            val pencere = window
+            androidx.compose.runtime.LaunchedEffect(Unit) { if (Tur.acik) Tur.baslat { pencere } }
             Box(Modifier.fillMaxSize()) {
                 Uygulama()
                 // Yeni sürüm indirildiyse altta bant
