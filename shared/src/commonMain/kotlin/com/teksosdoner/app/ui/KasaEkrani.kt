@@ -489,7 +489,17 @@ private fun SepetPaneli(
             } else if (ad.kalemler.isNotEmpty()) IconButton(onClick = { ad.kalemler.clear() }) { Icon(Icons.Filled.Delete, "Sepeti boşalt", tint = Soluk) }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (ad.kalemler.isEmpty()) item { Text("Sepet boş. Ürüne dokunarak ekleyin.", color = Soluk, modifier = Modifier.padding(16.dp)) }
+            if (ad.kalemler.isEmpty()) item {
+                if (os.telefon) Text("Sepet boş. Ürüne dokunarak ekleyin.", color = Soluk, modifier = Modifier.padding(16.dp))
+                else Column(Modifier.fillMaxWidth().padding(top = 70.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(96.dp).background(TuruncuAcik, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.ShoppingCart, null, tint = Turuncu, modifier = Modifier.size(46.dp))
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Text("Adisyon boş", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Murekkep)
+                    Text("Soldan ürüne tıklayarak ekleyin.\nÜrüne basılı tutarak “tükendi” yapabilirsiniz.", color = Soluk, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
             items(ad.kalemler, key = { it.anahtar }) { k ->
                 Row(Modifier.fillMaxWidth().background(Zemin, RoundedCornerShape(12.dp)).clickable {
                     val p = v.urun[k.urunId]
