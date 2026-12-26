@@ -2,6 +2,7 @@ package com.teksosdoner.app.ui
 
 import com.teksosdoner.app.*
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
@@ -100,34 +101,19 @@ fun AnaEkran() {
         }
     }
 
-    Scaffold(
-        bottomBar = {
-            if (sekmeler.any { it.rota == rota } || rota == null) {
-                NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
-                    sekmeler.forEach { s ->
-                        NavigationBarItem(
-                            selected = rota == s.rota,
-                            onClick = {
-                                nav.navigate(s.rota) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(s.ikon, contentDescription = s.ad) },
-                            label = { Text(s.ad, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Turuncu, selectedTextColor = Turuncu, indicatorColor = TuruncuAcik,
-                                unselectedIconColor = Soluk, unselectedTextColor = Soluk
-                            )
-                        )
-                    }
-                }
+    val menuAc: (String?, String, String) -> Unit = { yerli, url, ad ->
+        when {
+            yerli != null && sekmeler.any { s -> s.rota == yerli } -> nav.navigate(yerli) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
             }
-        },
-        containerColor = Zemin
-    ) { ic ->
-        NavHost(nav, startDestination = sekmeler.first().rota, modifier = Modifier.padding(bottom = ic.calculateBottomPadding())) {
+            yerli != null && yerli in YerliEkranlar -> nav.navigate(yerli) { launchSingleTop = true }
+            else -> nav.webAc(url, ad)
+        }
+    }
+    val icerik: @Composable (Modifier) -> Unit = { m ->
+        NavHost(nav, startDestination = sekmeler.first().rota, modifier = m) {
             composable("patron") { PatronEkrani() }
             composable("siparisler") { SiparislerEkrani(ac = { nav.navigate("siparis/$it") }) }
             composable("siparis/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) {
@@ -180,19 +166,7 @@ fun AnaEkran() {
             composable("y_tv_pano/{no}", arguments = listOf(navArgument("no") { type = NavType.IntType })) {
                 TvPanoEkrani(it.sayiArg("no"), geri = g, onizle = { u, b -> nav.webAc(u, b) })
             }
-            composable("diger") {
-                DigerEkrani(ac = { yerli, url, ad ->
-                    when {
-                        yerli != null && sekmeler.any { s -> s.rota == yerli } -> nav.navigate(yerli) {
-                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                        yerli != null && yerli in YerliEkranlar -> nav.navigate(yerli) { launchSingleTop = true }
-                        else -> nav.webAc(url, ad)
-                    }
-                })
-            }
+            composable("diger") { DigerEkrani(ac = menuAc) }
             composable(
                 "web?url={url}&baslik={baslik}",
                 arguments = listOf(
@@ -204,6 +178,50 @@ fun AnaEkran() {
             }
             composable("profil") { ProfilEkrani() }
         }
+    }
+    if (!os.telefon) {
+        MasaustuDuzen(
+            rota = rota,
+            sekmeler = sekmeler.filter { it.rota != "diger" }.map { Triple(it.rota, it.ad, it.ikon) },
+            sekmeAc = { r ->
+                nav.navigate(r) {
+                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            },
+            menuAc = menuAc,
+        ) { icerik(Modifier.fillMaxSize()) }
+        return
+    }
+    Scaffold(
+        bottomBar = {
+            if (sekmeler.any { it.rota == rota } || rota == null) {
+                NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+                    sekmeler.forEach { s ->
+                        NavigationBarItem(
+                            selected = rota == s.rota,
+                            onClick = {
+                                nav.navigate(s.rota) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(s.ikon, contentDescription = s.ad) },
+                            label = { Text(s.ad, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Turuncu, selectedTextColor = Turuncu, indicatorColor = TuruncuAcik,
+                                unselectedIconColor = Soluk, unselectedTextColor = Soluk
+                            )
+                        )
+                    }
+                }
+            }
+        },
+        containerColor = Zemin
+    ) { ic ->
+        icerik(Modifier.padding(bottom = ic.calculateBottomPadding()))
     }
 }
 

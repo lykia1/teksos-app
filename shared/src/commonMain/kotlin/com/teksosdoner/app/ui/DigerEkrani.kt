@@ -74,7 +74,7 @@ import com.teksosdoner.app.nesneler
 import kotlinx.coroutines.launch
 import com.teksosdoner.app.json.JSONObject
 
-private val Ikonlar: Map<String, ImageVector> = mapOf(
+internal val Ikonlar: Map<String, ImageVector> = mapOf(
     "pano" to Icons.Filled.Dashboard, "patron" to Icons.Filled.Insights, "panelim" to Icons.Filled.PhoneAndroid,
     "kasa" to Icons.Filled.PointOfSale, "siparisler" to Icons.Filled.ReceiptLong, "musteriler" to Icons.Filled.ContactPhone,
     "kampanyalar" to Icons.Filled.CardGiftcard, "kuryeler" to Icons.Filled.DeliveryDining, "kurye" to Icons.Filled.DeliveryDining,
@@ -88,13 +88,13 @@ private val Ikonlar: Map<String, ImageVector> = mapOf(
     "islemler" to Icons.Filled.History, "odeme" to Icons.Filled.CreditCard, "masalar" to Icons.Filled.Chair, "kapanis" to Icons.Filled.TaskAlt,
 )
 
-private val GrupRenk = mapOf(
+internal val GrupRenk = mapOf(
     "Genel" to Turuncu, "Satış" to Color(0xFF1D4ED8), "Menü" to Color(0xFFDB2777), "Raporlar" to Color(0xFF7C3AED),
     "Finans & Depo" to Color(0xFF15803D), "Personel" to Color(0xFF0E7490), "Ayarlar" to Color(0xFF57534E)
 )
 
 /** Yalnızca telefonda anlamlı bölümler (QR ile mesai, selfie, kurye konumu) */
-private val TelefonaOzel = setOf("panelim", "kurye")
+internal val TelefonaOzel = setOf("panelim", "kurye")
 
 /** Tüm bölümler: kutucuklar; yerli olanlar uygulamanın kendi ekranında, diğerleri uygulama içinde açılır. */
 @Composable
